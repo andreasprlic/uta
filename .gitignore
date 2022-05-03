@@ -53,8 +53,9 @@ loading/dumps
 loading/invitae_transcripts.txt
 loading/logs
 misc/docker/fig.yml
-nosetests.xml
+misc/ncbi-geneinfo/ncbi.geneinfo.tsv.gz
+misc/partial-alignments
 sdist
 tmp
 venv
-misc/ncbi-geneinfo/ncbi.geneinfo.tsv.gz
+nosetests.xml

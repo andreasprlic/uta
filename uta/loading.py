@@ -46,16 +46,16 @@ def align_exons(session, opts, cf):
         return cur
 
     def align(s1, s2):
-        score, cigar = utaaa.needleman_wunsch_gotoh_align(str(s1),
-                                                          str(s2),
+        score, cigar = utaaa.needleman_wunsch_gotoh_align(s1.encode("ascii"),
+                                                          s2.encode("ascii"),
                                                           extended_cigar=True)
         tx_aseq, alt_aseq = utaaa.cigar_alignment(
             tx_seq, alt_seq, cigar, hide_match=False)
-        return tx_aseq, alt_aseq, cigar.to_string()
+        return tx_aseq.decode("ascii"), alt_aseq.decode("ascii"), cigar.to_string().decode("ascii")
 
     aln_sel_sql = """
     SELECT * FROM tx_alt_exon_pairs_v TAEP
-    WHERE exon_aln_id is NULL
+    WHERE exon_aln_id is NULL and tx_ac !~ '/'
     ORDER BY tx_ac, alt_ac
     """
 
@@ -102,6 +102,7 @@ def align_exons(session, opts, cf):
         try:
             tx_seq = _fetch_seq(r.tx_ac, r.tx_start_i, r.tx_end_i)
         except KeyError:
+            import IPython; IPython.embed()	  ### TODO: Remove IPython.embed()
             logger.warning(
                 "{r.tx_ac}: Not in sequence sources; can't align".format(r=r))
             ac_warning.add(r.tx_ac)
@@ -247,8 +248,8 @@ def load_exonset(session, opts, cf):
         admin_role=cf.get("uta", "admin_role")))
     session.execute("set search_path = " + usam.schema_name)
 
-    n_rows = len(gzip.open(opts["FILE"]).readlines()) - 1
-    esr = ufes.ExonSetReader(gzip.open(opts["FILE"]))
+    n_rows = len(gzip.open(opts["FILE"], 'rt').readlines()) - 1
+    esr = ufes.ExonSetReader(gzip.open(opts["FILE"], 'rt'))
     logger.info("opened " + opts["FILE"])
 
     n_new = 0
@@ -285,7 +286,7 @@ def load_geneinfo(session, opts, cf):
         admin_role=cf.get("uta", "admin_role")))
     session.execute("set search_path = " + usam.schema_name)
 
-    gir = ufgi.GeneInfoReader(gzip.open(opts["FILE"]))
+    gir = ufgi.GeneInfoReader(gzip.open(opts["FILE"], 'rt'))
     logger.info("opened " + opts["FILE"])
 
     for i_gi, gi in enumerate(gir):
@@ -311,7 +312,7 @@ def load_ncbi_geneinfo(session, opts, cf):
         admin_role=cf.get("uta", "admin_role")))
     session.execute("set search_path = " + usam.schema_name)
 
-    gip = uta.parsers.geneinfo.GeneInfoParser(gzip.open(opts["FILE"]))
+    gip = uta.parsers.geneinfo.GeneInfoParser(gzip.open(opts["FILE"], 'rt'))
     for gi in gip:
         if gi["tax_id"] != "9606" or gi["Symbol_from_nomenclature_authority"] == "-":
             continue
@@ -371,7 +372,7 @@ def load_ncbi_seqgene(session, opts, cf):
     sg_filter = lambda r: (r["transcript"].startswith("NM_")
                            and r["group_label"] == "GRCh37.p10-Primary Assembly"
                            and r["feature_type"] in ["CDS", "UTR"])
-    sgparser = uta.parsers.seqgene.SeqGeneParser(gzip.open(opts["FILE"]),
+    sgparser = uta.parsers.seqgene.SeqGeneParser(gzip.open(opts["FILE"], 'rt'),
                                                  filter=sg_filter)
     slurp = sorted(list(sgparser),
                    key=lambda r: (r["transcript"], r["group_label"], r["chr_start"], r["chr_stop"]))
@@ -407,7 +408,7 @@ def load_origin(session, opts, cf):
         admin_role=cf.get("uta", "admin_role")))
     session.execute("set search_path = " + usam.schema_name)
 
-    orir = csv.DictReader(open(opts["FILE"]), delimiter=b'\t')
+    orir = csv.DictReader(open(opts["FILE"]), delimiter='\t')
     for rec in orir:
         ori = usam.Origin(name=rec["name"],
                           descr=_none_if_empty(rec["descr"]),
@@ -446,7 +447,7 @@ def load_seqinfo(session, opts, cf):
 
     n_rows = len(gzip.open(opts["FILE"]).readlines()) - 1
 
-    sir = ufsi.SeqInfoReader(gzip.open(opts["FILE"]))
+    sir = ufsi.SeqInfoReader(gzip.open(opts["FILE"], 'rt'))
     logger.info("opened " + opts["FILE"])
 
     sf = _get_seqfetcher(cf)
@@ -591,9 +592,8 @@ def load_txinfo(session, opts, cf):
             raise e
         return ori
 
-
-    n_rows = len(gzip.open(opts["FILE"]).readlines()) - 1
-    tir = ufti.TxInfoReader(gzip.open(opts["FILE"]))
+    n_rows = len(gzip.open(opts["FILE"], 'rt').readlines()) - 1
+    tir = ufti.TxInfoReader(gzip.open(opts["FILE"], 'rt'))
     logger.info("opened " + opts["FILE"])
 
     session.execute("set role {admin_role};".format(
@@ -733,7 +733,7 @@ def _get_mfdb(cf):
 
 def _get_seqrepo(cf):
     sr_dir = cf.get("sequences", "seqrepo")
-    sr = SeqRepo(root_dir=sr_dir)
+    sr = SeqRepo(root_dir=sr_dir, translate_ncbi_namespace=True)
     logger.info("Opened {sr}".format(sr=sr))
     return sr
 
@@ -765,7 +765,7 @@ def _upsert_exon_set_record(session, tx_ac, alt_ac, strand, method, ess):
     if existing.count() == 1:
         es = existing[0]
         es_ess = es.exons_as_str(transcript_order=True)
-        esh = hashlib.sha1(es_ess).hexdigest()[:8]
+        esh = hashlib.sha1(es_ess.encode("ascii")).hexdigest()[:8]
         alt_aln_method_with_hash = method + "/" + esh
 
         if es_ess == ess:
@@ -798,7 +798,7 @@ def _upsert_exon_set_record(session, tx_ac, alt_ac, strand, method, ess):
         )
     session.add(es)
 
-    exons = [map(int, se.split(",")) for se in ess.split(";")]
+    exons = [tuple(map(int, se.split(","))) for se in ess.split(";")]
     exons.sort(reverse=int(strand) == MINUS_STRAND)
     for i_ex, ex in enumerate(exons):
         s, e = ex

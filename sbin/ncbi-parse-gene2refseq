@@ -1,15 +1,14 @@
 #!/usr/bin/env python
 
-"""parse NCBI gene_info into UTA geneinfo files (see uta.formats.geneinfo)
+"""parse NCBI gene2refseq file into UTA ga files (see uta.formats.geneaccessions)
 
 Input file should be
-ftp://ftp.ncbi.nih.gov/gene/DATA/GENE_INFO/Mammalia/Homo_sapiens.gene_info.gz
+ftp://ftp.ncbi.nih.gov/gene/DATA/gene2refseq.gz
 
 """
 
 import io
 import sys
-import cStringIO
 
 from csv import DictReader
 
@@ -27,11 +26,12 @@ def opener(fs, mode="r"):
     return io.open(fs, mode)
 
 if __name__ == "__main__":
-    ga_in = NCBITSVReader(opener(sys.argv[1], "r"))
+    ga_in = NCBITSVReader(opener(sys.argv[1], "rt"))
     gaw = GeneAccessionsWriter(sys.stdout)
     seen = set()
 
     for rec in ga_in:
+
         if rec["tax_id"] != "9606":
             continue
 
@@ -40,11 +40,12 @@ if __name__ == "__main__":
 
         ga = GeneAccessions(hgnc=rec["symbol"],
                             tx_ac=rec["rna_nucleotide_accession.version"],
+                            gene_id=rec["geneid"],
                             pro_ac=rec["protein_accession.version"],
                             origin="NCBI",
                             )
 
-        key = (ga.hgnc,ga.tx_ac,ga.pro_ac)
+        key = (ga.hgnc, ga.tx_ac, ga.gene_id, ga.pro_ac)
         if key in seen:
            continue 
 

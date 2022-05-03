@@ -37,7 +37,6 @@ import collections
 import gzip
 import io
 import itertools
-import logging
 import logging.config
 import os
 import pprint
@@ -47,9 +46,6 @@ import sys
 
 import attr
 import prettytable
-
-import Bio.SeqIO
-from bioutils.digests import seq_md5
 
 from uta.formats.exonset import ExonSet, ExonSetWriter
 from uta.formats.txinfo import TxInfo, TxInfoWriter, TxInfoReader
@@ -64,17 +60,17 @@ class ExonAlignment(object):
     ref_ac = attr.ib()
     origin = attr.ib()
     match_type = attr.ib()
-    g_start = attr.ib(convert=int)
-    g_end = attr.ib(convert=int)
-    score = attr.ib(convert=float)
+    g_start = attr.ib(converter=int)
+    g_end = attr.ib(converter=int)
+    score = attr.ib()
     strand = attr.ib()
     aln_id = attr.ib()
     tx_ac = attr.ib()
-    tx_start = attr.ib(convert=int)
-    tx_end = attr.ib(convert=int)
-    pct_coverage = attr.ib(convert=float)
-    pct_identity_gap = attr.ib(convert=float)
-    pct_identity_ungap = attr.ib(convert=float)
+    tx_start = attr.ib(converter=int)
+    tx_end = attr.ib(converter=int)
+    pct_coverage = attr.ib(converter=float)
+    pct_identity_gap = attr.ib(converter=float)
+    pct_identity_ungap = attr.ib(converter=float)
 
 
 @attr.s(slots=True)
@@ -180,16 +176,13 @@ def read_exon_alignments(fn):
         "pct_identity_gap=(?P<pct_identity_gap>[^;]+);"
         "pct_identity_ungap=(?P<pct_identity_ungap>[^;]+)"
     )
-    fh = io.open(fn, "rb")
-    while fh.peek(1)[0] == "#":
-        fh.readline()
-    while fh.peek(3)[0:3] != "###":
-        line = fh.readline()
-        try:
-            yield ExonAlignment(**line_re.match(line).groupdict())
-        except AttributeError:
-            raise Exception("Failed at", line)
-    raise StopIteration
+    fh = io.open(fn, "rt")
+    for line in fh.readlines():
+        if not line.startswith('#'):
+            try:
+                yield ExonAlignment(**line_re.match(line).groupdict())
+            except (AttributeError, ValueError):
+                raise Exception("Failed at", line)
 
 
 def read_transcript_alignments(fn):
@@ -252,7 +245,7 @@ if __name__ == "__main__":
     opts = parse_args(sys.argv[1:])
 
     if opts.geneacs:
-        gar = GeneAccessionsReader(gzip.open(opts.geneacs, "r"))
+        gar = GeneAccessionsReader(gzip.open(opts.geneacs, "rt"))
         tx2gene = {ga.tx_ac: ga.hgnc for ga in gar}
         logger.info(
             "read {} gene-accession mappings from {}".format(len(tx2gene), opts.geneacs))
@@ -261,10 +254,22 @@ if __name__ == "__main__":
         logger.info("No geneacs (-G) file provided; gene info will be empty.")
         
     if opts.txinfo:
-        tir = TxInfoReader(gzip.open(opts.txinfo, "r"))
+        tir = TxInfoReader(gzip.open(opts.txinfo, "rt"))
         tx2ti = {ti.ac: ti for ti in tir}
         logger.info(
             "read {} CDS data from {}".format(len(tx2ti), opts.txinfo))
+        # add any gene-accession mappings from txinfo file if they are not in geneacs file; log warning if they disagree
+        if tx2gene:
+            for ti_ac in tx2ti:
+                if not tx2gene.get(ti_ac):
+                    tx2gene[ti_ac] = tx2ti[ti_ac].hgnc
+                if tx2gene[ti_ac] != tx2ti[ti_ac].hgnc:
+                    logger.warning('HGNC symbol disagrees in txinfo ({tx2ti_hgnc}) and geneacs ({tx2gene_hgnc}) files for accession {ti_ac}'.format(
+                        tx2ti_hgnc=tx2ti[ti_ac].hgnc,
+                        tx2gene_hgnc=tx2gene[ti_ac].hgnc,
+                        ti_ac=ti_ac
+                    ))
+
     else:
         tx2ti = None
         logger.info("No gbff txinfo provided (-T); CDS start,end will be undefined for all transcripts and transcript-genome exon structures will not be verified")
@@ -272,8 +277,8 @@ if __name__ == "__main__":
     es_fn = opts.prefix + "exonset.gz"
     ti_fn = opts.prefix + "txinfo.gz"
 
-    esw = ExonSetWriter(gzip.open(es_fn + ".tmp", "w"))
-    tiw = TxInfoWriter(gzip.open(ti_fn + ".tmp", "w"))
+    esw = ExonSetWriter(gzip.open(es_fn + ".tmp", "wt"))
+    tiw = TxInfoWriter(gzip.open(ti_fn + ".tmp", "wt"))
 
     ties = {}
     ti_written = collections.defaultdict(lambda: False)
@@ -305,7 +310,7 @@ if __name__ == "__main__":
             txalns_esm = txalns
         else:
             if tx_ac not in tx2ti:
-                logger.warn("{ta.tx_ac}~{ta.ref_ac}: no transcript info in {opts.txinfo}; skipping transcript".format(
+                logger.warning("{ta.tx_ac}~{ta.ref_ac}: no transcript info in {opts.txinfo}; skipping transcript".format(
                     ta=ta0, opts=opts))
                 ac_not_in_gbff.add(tx_ac)
                 bin = "nogbff"
@@ -316,10 +321,10 @@ if __name__ == "__main__":
             txalns_esm = [ta for ta in txalns if ta.tx_exons_se_i == gbff_ti.exons_se_i]
             n_rm = len(txalns) - len(txalns_esm)
             if n_rm > 0:
-                logger.warn("{ta.tx_ac}~{ta.ref_ac}: Removed {n_rm}/{n_tot} exon structures that differ from gbff definition".format(
+                logger.warning("{ta.tx_ac}~{ta.ref_ac}: Removed {n_rm}/{n_tot} exon structures that differ from gbff definition".format(
                     n_rm=n_rm, n_tot=len(txalns), ta=ta, opts=opts))
             if len(txalns_esm) == 0:
-                logger.warn("{ta.tx_ac}~{ta.ref_ac}: All {n} exon structures differ from gbff definition; skipping alignment".format(
+                logger.warning("{ta.tx_ac}~{ta.ref_ac}: All {n} exon structures differ from gbff definition; skipping alignment".format(
                     ta=ta, opts=opts, n=len(txalns)))
                 ac_exons_differ.add(tx_ac)
                 bin = "esdiffer"
@@ -347,7 +352,7 @@ if __name__ == "__main__":
 
         elif len(txalns_strict) > 1:
 
-            logger.warn("{ta.tx_ac}~{ta.ref_ac}: Multiple ({n}) strict alignments; cov/pig: {stats}".format(
+            logger.warning("{ta.tx_ac}~{ta.ref_ac}: Multiple ({n}) strict alignments; cov/pig: {stats}".format(
                 ta=txalns_strict[0], n=len(txalns_strict), opts=opts,
                 stats = "; ".join("{ta.pct_coverage}/{ta.pct_identity_gap}".format(ta=ta) for ta in txalns_strict),
                 ))
@@ -361,13 +366,13 @@ if __name__ == "__main__":
                           if (txaln.pct_coverage > opts.min_coverage
                               and txaln.pct_identity_gap > opts.min_pct_identity_gap)]
             if len(txalns_min) == 0:
-                logger.warn("{ta.tx_ac}~{ta.ref_ac}: No usable alignments; cov/pig: {stats}".format(
+                logger.warning("{ta.tx_ac}~{ta.ref_ac}: No usable alignments; cov/pig: {stats}".format(
                     ta=txalns[0],
                     stats = "; ".join("{ta.pct_coverage}/{ta.pct_identity_gap}".format(ta=ta) for ta in txalns_esm),
                     ))
                 bin = "none"
             else:
-                logger.warn("{ta.tx_ac}~{ta.ref_ac}: Resorting to minimum criteria; loading {n} alignments; cov/pig: {stats}".format(
+                logger.warning("{ta.tx_ac}~{ta.ref_ac}: Resorting to minimum criteria; loading {n} alignments; cov/pig: {stats}".format(
                     ta=txalns_min[0], n=len(txalns_min),
                     stats = "; ".join("{ta.pct_coverage}/{ta.pct_identity_gap}".format(ta=ta) for ta in txalns_min),
                     ))
@@ -385,7 +390,7 @@ if __name__ == "__main__":
             if not ti_written[ti.ac]:
                 # write a single txinfo line once; multiple may occur for multiple alignments of e.g., one NM to NC, NW, NT
                 tiw.write(ti)
-                ti_written[ti] = True
+                ti_written[ti.ac] = True
 
             esw.write(es)
 
@@ -396,17 +401,17 @@ if __name__ == "__main__":
 
     seen_but_failed = ac_failed - ac_in_source
     if seen_but_failed:
-        logger.warn("{n_acv} acvs seen but failed criteria: {acs}".format(
+        logger.warning("{n_acv} acvs seen but failed criteria: {acs}".format(
             n_acv=len(seen_but_failed), acs=",".join(sorted(seen_but_failed))))
 
     if ac_not_in_gbff:
         s_not_g_b = set(k.partition(".")[
                         0] for k in ac_in_source) - set(k.partition(".")[0] for k in tx2gene.keys())
-        logger.warn("{n_acv} acvs ({n_ac} base acs) in source not in geneacs file: {acs}".format(
+        logger.warning("{n_acv} acvs ({n_ac} base acs) in source not in geneacs file: {acs}".format(
             n_acv=len(ac_not_in_gbff), n_ac=len(s_not_g_b), opts=opts, acs=",".join(sorted(ac_not_in_gbff))))
 
     if ac_exons_differ:
-        logger.warn("{n} accessions in gbff-derived txinfo have different exon coordinates: {acs}".format(
+        logger.warning("{n} accessions in gbff-derived txinfo have different exon coordinates: {acs}".format(
             n=len(ac_exons_differ), opts=opts, acs=",".join(sorted(ac_exons_differ))))
 
     pprint.pprint(opts)
