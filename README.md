@@ -309,8 +309,8 @@ mkdir -p $(pwd)/output/logs
 Set variables:
 ```
 export UTA_ETL_OLD_UTA_IMAGE_TAG=uta_20210129b
-export UTA_ETL_OLD_UTA_VERSION=UTA_ETL_OLD_UTA_IMAGE_TAG
-export UTA_ETL_NEW_UTA_VERSION=uta_20240512
+export UTA_ETL_OLD_UTA_VERSION=$UTA_ETL_OLD_UTA_IMAGE_TAG
+export UTA_ETL_NEW_UTA_VERSION=uta_20240512a
 export UTA_ETL_NCBI_DIR=./ncbi-data
 export UTA_ETL_WORK_DIR=./output/artifacts
 export UTA_ETL_LOG_DIR=./output/logs
@@ -333,7 +333,22 @@ Note: a container called seqrepo will be left behind.
 
 Download files from NCBI, extract into intermediate files, and load into UTA and SeqRepo.
 
-See 2A for nuclear transcripts and 2B for mitochondrial transcripts.
+See 2A for nuclear transcripts, 2B for mitochondrial transcripts, and 2C for manual splign transcripts.
+
+**Each part is a separate pass, and the passes must be chained.** Two things in the scripts force this:
+
+- `uta-extract`, `mito-extract` and the splign workflow write intermediate files with the same names
+  (`txinfo.gz`, `exonsets.gz`, ...) into `UTA_ETL_WORK_DIR`, so a later extract overwrites an earlier one.
+- `uta-load` always starts by dropping the working `uta` schema and re-cloning it from `UTA_ETL_OLD_UTA_VERSION`.
+
+So run 2A to completion first. Before each later pass, set `UTA_ETL_OLD_UTA_VERSION` to the schema the previous
+pass produced, and give `UTA_ETL_NEW_UTA_VERSION` a new name. If you skip this, the later pass rebuilds from the
+original release and silently drops the earlier pass's data.
+
+- Change only `UTA_ETL_OLD_UTA_VERSION`. Leave `UTA_ETL_OLD_UTA_IMAGE_TAG` as it is: the `uta` service and its
+  healthcheck use it.
+- The intermediate schemas exist only in the running `uta` container. Don't run `docker compose down` between
+  passes. If the container is lost, restore the previous pass's `.pgd.gz` from `UTA_ETL_WORK_DIR` before continuing.
 
 #### 2A. Nuclear transcripts
 ```
@@ -345,7 +360,10 @@ docker compose run uta-load
 ```
 
 #### 2B. Mitochondrial transcripts
+Run this only after the 2A `uta-load` has finished. Chain it onto the 2A output:
 ```
+export UTA_ETL_OLD_UTA_VERSION=$UTA_ETL_NEW_UTA_VERSION   # schema produced by 2A
+export UTA_ETL_NEW_UTA_VERSION=uta_20240512b               # new name for this pass
 docker compose -f docker-compose.yml -f misc/mito-transcripts/docker-compose-mito-extract.yml run mito-extract
 docker compose run seqrepo-load
 docker compose run uta-load
@@ -358,13 +376,29 @@ using the environment variable $UTA_SPLIGN_MANUAL_DIR. These file paths should e
 - `$UTA_SPLIGN_MANUAL_DIR/splign-manual/alignments/*.splign`
 
 [txdata.yaml](loading/data/splign-manual/txdata.yaml) defines the transcripts and their metadata. The [alignments dir](loading/data/splign-manual/alignments) contains the splign alignments.
-To run the workflow:
+Unlike `uta-load`, the splign-manual workflow does not clone, rename or dump a schema. It loads directly into a
+working schema named `uta`, and `uta-load` renames that schema at the end of every pass. So recreate `uta` from the
+previous pass's output first, then rename and dump it yourself afterwards:
 ```
 export UTA_SPLIGN_MANUAL_DIR=$(pwd)/loading/data/splign-manual/
-docker compose run splign-manual
+export UTA_ETL_OLD_UTA_VERSION=$UTA_ETL_NEW_UTA_VERSION   # schema produced by the previous pass
+export UTA_ETL_NEW_UTA_VERSION=uta_20240512c               # new name for this pass
+
+# recreate the working schema from the previous pass
+docker compose run --rm uta-load bash -c \
+  "etc/scripts/delete-schema.sh uta && etc/scripts/create-new-schema.sh $UTA_ETL_OLD_UTA_VERSION uta"
+
+# load the splign-manual transcripts into it
+docker compose -f docker-compose.yml -f misc/splign-manual/docker-compose-splign-manual.yml run splign-manual
+
+# rename and dump
+docker compose run --rm uta-load bash -c \
+  "psql -h localhost -U uta_admin -d uta -c 'DROP SCHEMA IF EXISTS $UTA_ETL_NEW_UTA_VERSION CASCADE' && \
+   psql -h localhost -U uta_admin -d uta -c 'ALTER SCHEMA uta RENAME TO $UTA_ETL_NEW_UTA_VERSION' && \
+   pg_dump -h localhost -U uta_admin -d uta -n $UTA_ETL_NEW_UTA_VERSION | gzip -c > /uta-load/work/$UTA_ETL_NEW_UTA_VERSION.pgd.gz"
 ```
 
-UTA has updated and the database has been dumped into a pgd file in `UTA_ETL_WORK_DIR`. SeqRepo has been updated in place.
+UTA has been updated. The last pass's schema (`UTA_ETL_NEW_UTA_VERSION`) is the release, and it has been dumped to a pgd file in `UTA_ETL_WORK_DIR`. Each earlier pass also leaves a dump there. SeqRepo has been updated in place.
 
 
 ## Migrations
