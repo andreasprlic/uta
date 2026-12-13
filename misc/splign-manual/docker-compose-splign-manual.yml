@@ -10,6 +10,7 @@ services:
       uta:
         condition: service_healthy
     volumes:
+      - seqrepo-volume:/biocommons/dl.biocommons.org/seqrepo
       - ${UTA_SPLIGN_MANUAL_DIR}:/uta-splign-manual/input
       - ${UTA_ETL_WORK_DIR}:/uta-splign-manual/work
       - ${UTA_ETL_LOG_DIR}:/uta-splign-manual/logs
