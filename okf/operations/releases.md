@@ -1,0 +1,50 @@
+---
+type: Reference
+title: UTA releases
+description: Release names referenced in the repo and dumps present in the local work directory.
+tags: [releases, history]
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T00:30:00Z }
+stale_after: 2027-06-13T00:00:00Z
+sources:
+  - id: readme
+    resource: https://github.com/invitae/uta/blob/main/README.md
+    title: README
+  - id: local-artifacts
+    resource: output/artifacts in the local checkout (not version-controlled)
+    title: Local work directory listing, 2026-12-13
+---
+
+# Referenced in the repo
+
+* `uta_20210129b`: last public biocommons release before this project, schema `1.1`. It is the default source in the README and the hard-coded source of the [gene_id backfill](/one-time/gene-id-backfill.md).[^readme]
+* `uta_20240512`: example destination name in the README.
+
+# Dumps seen locally
+
+Found in `output/artifacts/` in the author's checkout. The timestamps are file modification times.[^local-artifacts]
+
+| Dump | Written | Size (bytes) | Change vs. previous |
+|------|---------|--------------|---------------------|
+| `uta_20210129c` | 2024-09-12 16:46 | 296,292,416 | |
+| `uta_20240817` | 2024-09-12 19:30 | 324,072,198 | +27.8 MB |
+| `uta_20240912` | 2024-09-12 22:12 | 324,070,268 | ≈ 0 |
+| `uta_20240913` | 2024-09-13 08:31 | 324,071,267 | ≈ 0 |
+| `uta_20240914` | 2024-09-14 13:29 | 359,750,519 | +35.7 MB |
+| `uta_20240915` | 2024-09-14 22:23 | 359,769,016 | +18 KB |
+
+All six were written within three days, which fits a series of [chained passes](/workflow/update-procedure.md#passes-must-be-chained). The last local `load-txinfo.log` shows a 37-transcript load (37 new), which would be consistent with the tiny `uta_20240915` step being the mito pass. **This is unconfirmed.** Whoever ran these builds should record what each one contains, which source it was cloned from, the NCBI download date, and the SeqRepo snapshot.
+
+# What to record per release
+
+| Field | Why |
+|-------|-----|
+| Name and source release | Lineage, since every release is incremental |
+| NCBI download date | NCBI files change in place |
+| SeqRepo snapshot name | From `seqrepo list-remote-instances` |
+| Passes run (2A/2B/2C, backfills) | Determines contents |
+| `uta-diff` output | Sanity check against the previous release |
+| Git commit of this repo | Reproducibility |
+
+[^readme]: README
+[^local-artifacts]: Local work directory listing, 2026-12-13

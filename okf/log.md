@@ -1,0 +1,11 @@
+# Bundle Update Log
+
+## 2026-12-14
+* **Update**: The splign-manual compose service now mounts `seqrepo-volume`. Updated [splign-manual](/workflow/splign-manual.md) and [known issues](/operations/known-issues.md).
+* **Update**: Moved the bundle from `knowledge/` to `okf/`, because a global gitignore pattern ignores any directory named `knowledge`.
+* **Update**: Documented pass chaining for 2A, 2B and 2C in the [update procedure](/workflow/update-procedure.md), [mito-extract](/workflow/mito-extract.md) and [splign-manual](/workflow/splign-manual.md), matching the README change.
+* **Update**: In [known issues](/operations/known-issues.md), "Mito run ordering" became "Pass chaining" and now covers the 2C schema gap and the wrong compose file in the README. The README variable typo is marked fixed.
+* **Update**: [Releases](/operations/releases.md) now lists all six local dumps with dates and sizes. The first version missed `uta_20240817` and `uta_20240913`.
+
+## 2026-12-13
+* **Initialization**: Created the bundle from the repository at commit 2d0eaf8 (README, `sbin/`, `misc/`, `src/uta/`, Alembic migrations, and git history through IPVC-3107).

@@ -1,0 +1,86 @@
+---
+type: Reference
+title: Known issues and open questions
+description: Pitfalls found while reading the pipeline code, with suggested handling; none confirmed by a maintainer yet.
+tags: [issues, troubleshooting, qa]
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T00:30:00Z }
+sources:
+  - id: readme
+    resource: https://github.com/invitae/uta/blob/main/README.md
+    title: README
+  - id: load
+    resource: https://github.com/invitae/uta/blob/main/sbin/uta-load
+    title: sbin/uta-load
+  - id: mito
+    resource: https://github.com/invitae/uta/blob/main/sbin/ncbi_process_mito.py
+    title: sbin/ncbi_process_mito.py
+  - id: create
+    resource: https://github.com/invitae/uta/blob/main/etc/scripts/create-new-schema.sh
+    title: etc/scripts/create-new-schema.sh
+  - id: makefile
+    resource: https://github.com/invitae/uta/blob/main/loading/Makefile
+    title: loading/Makefile (legacy)
+  - id: diff
+    resource: https://github.com/invitae/uta/blob/main/sbin/uta-diff
+    title: sbin/uta-diff
+---
+
+These come from reading the code on 2026-12-13 and 2026-12-14. Each one needs confirming by someone who has run the pipeline.
+
+# Pass chaining
+
+*Documented in the README on 2026-12-14. The code is unchanged.*
+
+Two things in the code force 2A, 2B and 2C to be separate, chained passes:
+
+* `ncbi_process_mito.py` writes `txinfo.gz`, `exonsets.gz`, `geneinfo.gz`, `assocacs.gz` and `seqinfo.gz` into the same `$UTA_ETL_WORK_DIR` as [uta-extract](/workflow/uta-extract.md), overwriting it.[^mito] The [historical backfill](/one-time/refseq-historical-backfill.md) does the same.
+* [uta-load](/workflow/uta-load.md) always drops `uta` and re-clones it from `$UTA_ETL_OLD_UTA_VERSION`.[^load]
+
+The workaround is to set `UTA_ETL_OLD_UTA_VERSION` to the previous pass's output before each pass (see the [update procedure](/workflow/update-procedure.md#passes-must-be-chained)). The six local dumps from 2024-09-12 to 2024-09-14 fit this pattern. See [releases](/operations/releases.md).
+
+Step 2C has its own gap. `uta-splign-manual` loads into a `uta` schema it never creates, and it never renames or dumps. After any `uta-load`, that schema no longer exists. It needs manual wrapping: see [splign-manual](/workflow/splign-manual.md#running-it-as-a-pass). The README's original `docker compose run splign-manual` also fails, because that service is only defined in `misc/splign-manual/docker-compose-splign-manual.yml`.[^readme]
+
+The 2C compose file (`misc/splign-manual/docker-compose-splign-manual.yml`) also didn't mount `seqrepo-volume`. Yet `uta-splign-manual` runs `seqrepo export`, and `load-seqinfo` and `align-exons` read SeqRepo from `/biocommons/dl.biocommons.org/seqrepo/master`. *Fixed on 2026-12-14*: the service now mounts `seqrepo-volume:/biocommons/dl.biocommons.org/seqrepo`, the same named volume that `seqrepo-pull` and `seqrepo-load` use.
+
+**Suggested code fixes:**
+
+
+* Have each extract write to its own work subdirectory (`work/nuclear`, `work/mito`), the way splign-manual already uses `work/splign-manual`.
+* Have `uta-splign-manual` clone from `source_uta_v` and rename and dump at the end, matching `uta-load`.
+
+# Matviews and grants
+
+The legacy `loading/Makefile` ran `uta refresh-matviews` and `uta grant-permissions` after loading.[^makefile] `sbin/uta-load` runs neither, nor `analyze`. `tx_exon_aln_mv` is created `WITH NO DATA` (see [views](/schema/views.md)), so a dump can ship it empty, and `anonymous` may lack SELECT on new objects. Consider running these before the dump:
+
+```bash
+uta --conf=etc/global.conf --conf=etc/uta_dev@localhost.conf refresh-matviews
+uta --conf=etc/global.conf --conf=etc/uta_dev@localhost.conf grant-permissions
+```
+
+# Step logs miss stderr
+
+The pattern `cmd ... | gzip -c > out.gz 2>&1 | tee log` applies `2>&1` to `gzip`, not `cmd`. The data goes to the file, so `tee` receives nothing. The parser's stderr (logging, tracebacks) goes to the container console, and the `.log` file stays empty. `uta` CLI steps that use `cmd 2>&1 | tee log` are not affected.[^load] To capture it, use `cmd 2> >(tee log >&2) | gzip -c > out.gz`, or `cmd 2>log | gzip ...`.
+
+# README variable typo (fixed)
+
+The README used to set `export UTA_ETL_OLD_UTA_VERSION=UTA_ETL_OLD_UTA_IMAGE_TAG`, which is the literal string. It now has the `$`, as of 2026-12-14.[^readme]
+
+# Dump path in create-new-schema.sh
+
+`etc/scripts/create-new-schema.sh` writes to `/temp/dumps`, not `/tmp/dumps`. It works because the script runs `mkdir -p`, but the full source dump lands on the container's root filesystem.[^create]
+
+# uta-diff table list
+
+`sbin/uta-diff` doesn't compare `translation_exception`, so transl_except changes are invisible in the diff.[^diff] Query that table directly, or add it to the list.
+
+# Sequences missing from SeqRepo
+
+`align-exons` skips any `alt_ac` that isn't in SeqRepo. One run logged `NW_001839676.1`. Check the end of `align-exons.log` for "distinct sequence accessions not found". A non-zero count usually means a genome FASTA wasn't loaded by [seqrepo-load](/workflow/seqrepo-load.md).
+
+[^readme]: README
+[^load]: sbin/uta-load
+[^mito]: sbin/ncbi_process_mito.py
+[^create]: etc/scripts/create-new-schema.sh
+[^makefile]: loading/Makefile (legacy)
+[^diff]: sbin/uta-diff
