@@ -15,13 +15,16 @@ https://ncbiinsights.ncbi.nlm.nih.gov/2026/03/25/retire-rsync-support-ftp-downlo
 
 A file that already exists locally with the size NCBI reports is skipped, so an interrupted
 run can be restarted. Where a directory has an md5checksums.txt (genome assembly
-directories do), downloaded files are verified against it.
+directories do), downloaded files are verified against it. Other .gz files (RefSeq mRNA_Prot,
+gene) are fully decompressed once to check their CRC-32, which catches truncated or corrupt
+downloads.
 
 Only the Python standard library is used, because the uta-update image has no curl or wget.
 """
 
 import argparse
 import fnmatch
+import gzip
 import hashlib
 import os
 import re
@@ -116,6 +119,16 @@ def file_md5(fn):
     return h.hexdigest()
 
 
+def gzip_ok(fn):
+    try:
+        with gzip.open(fn, "rb") as f:
+            while f.read(CHUNK):
+                pass
+        return True
+    except (OSError, EOFError):
+        return False
+
+
 def fetch(path, dest):
     tmp = dest + ".part"
     with with_retries(_open, BASE_URL + path) as r, open(tmp, "wb") as out:
@@ -141,7 +154,13 @@ def download(path, download_dir, md5_cache):
         if actual != expected:
             os.remove(dest)
             raise RuntimeError(f"{path}: md5 {actual} does not match md5checksums.txt {expected}")
-    log(f"  done in {time.time() - t0:.0f}s{', md5 ok' if expected else ''}")
+    check = "md5 ok" if expected else None
+    if not expected and dest.endswith(".gz"):
+        if not gzip_ok(dest):
+            os.remove(dest)
+            raise RuntimeError(f"{path}: gzip integrity check failed")
+        check = "gzip ok"
+    log(f"  done in {time.time() - t0:.0f}s{', ' + check if check else ''}")
 
 
 def main():
