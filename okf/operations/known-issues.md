@@ -37,7 +37,7 @@ Two things in the code force 2A, 2B and 2C to be separate, chained passes:
 * `ncbi_process_mito.py` writes `txinfo.gz`, `exonsets.gz`, `geneinfo.gz`, `assocacs.gz` and `seqinfo.gz` into the same `$UTA_ETL_WORK_DIR` as [uta-extract](/workflow/uta-extract.md), overwriting it.[^mito] The [historical backfill](/one-time/refseq-historical-backfill.md) does the same.
 * [uta-load](/workflow/uta-load.md) always drops `uta` and re-clones it from `$UTA_ETL_OLD_UTA_VERSION`.[^load]
 
-The workaround is to set `UTA_ETL_OLD_UTA_VERSION` to the previous pass's output before each pass (see the [update procedure](/workflow/update-procedure.md#passes-must-be-chained)). The six local dumps from 2024-09-12 to 2024-09-14 fit this pattern. See [releases](/operations/releases.md).
+The workaround is to set `UTA_ETL_OLD_UTA_VERSION` to the previous pass's output before each pass (see the [update procedure](/workflow/update-procedure.md#passes-must-be-chained)). The six local dumps from 2024-09-12 to 2024-09-14 fit this pattern. The 2024 work dir's `geneinfo.gz` has only 37 genes, the mito set, which confirms that the mito pass overwrote the nuclear intermediates there (checked 2026-12-14). See [releases](/operations/releases.md).
 
 Step 2C has its own gap. `uta-splign-manual` loads into a `uta` schema it never creates, and it never renames or dumps. After any `uta-load`, that schema no longer exists. It needs manual wrapping: see [splign-manual](/workflow/splign-manual.md#running-it-as-a-pass). The README's original `docker compose run splign-manual` also fails, because that service is only defined in `misc/splign-manual/docker-compose-splign-manual.yml`.[^readme]
 
