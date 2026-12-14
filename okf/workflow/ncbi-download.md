@@ -28,6 +28,8 @@ Reads `etc/ncbi-files.txt`, skipping comments and blank lines. Each line is a pa
 * Files are checked against the directory's `md5checksums.txt` where there is one; genome assembly directories have one. Other `.gz` files (`mRNA_Prot`, `gene`) are decompressed once to check their gzip CRC-32. That catches truncated or corrupt downloads, but not a file NCBI replaced mid-release.
 * `--dry-run` lists the expanded file set without downloading. For the 2026-12 config that was 56 files, including 15 `human.N` sets.
 
+The script prints one line per file and nothing while a file transfers. `gene2refseq.gz` (about 2.4 GB) took about 2 minutes at the 18 MB/s seen in 2026-12. To watch progress, check the size of the `<file>.part` in the NCBI dir. `docker compose run` without `--rm` leaves `*-run-*` containers behind, which compose then reports as "orphan containers". They are harmless; remove them with `docker container prune` or use `run --rm`.
+
 The compose service mounts the repo at `/opt/repos/uta`, so changes to this script take effect without rebuilding the image.
 
 # Why not rsync
