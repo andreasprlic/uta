@@ -33,7 +33,7 @@ sources:
 | NCBI download date | 2026-12-14 (UTC), over HTTPS. RefSeq release 238; `mRNA_Prot` files dated 2026-12-08 |
 | Repo commit | branch `okf-knowledge-base-and-pass-chaining` at 91905d3 or later |
 | Work dirs | `ncbi-data/2026-12`, `output/2026-12/{artifacts,logs}` |
-| uta-diff | pending |
+| uta-diff | see progress below (transcript +4,733) |
 
 Progress:
 
@@ -63,7 +63,16 @@ Progress:
 * 2026-12-14: `load-exonset` (1,169 s): 10,461 new, 284,024 unchanged, 37 deprecated, 5,947 skipped, 3 errors. Skipped: 2,150 alignments of the 849 transcripts above, plus 3,797 exon structure mismatches. The 3 errors are unique violations caused by exons doubled across the GRCh37 and GRCh38 GFFs. Both problems are planned for after the release in [follow-ups](/operations/follow-ups.md).
 * 2026-12-14: `load-seqinfo` (208 s): 96,265 sequences, about 4,860 annotations created. `align-exons` (748 s): 131,983 exon pairs aligned at about 200/s. The only warning was `NW_001839676.1: Not in sequence sources`, which comes from one legacy exon set (`NM_001187.1`, `splign`) carried over from uta_20241220 on a contig that isn't in SeqRepo. `grant-permissions` granted PUBLIC SELECT on every table, view and matview.
 * Decision (user, 2026-12-14): let this run finish as a baseline candidate, then fix the [follow-ups](/operations/follow-ups.md) on the branch and rebuild (`uta-extract` + `uta-load`, about 3 hours) for comparison.
-* Next: `uta-diff` output, then refresh matviews and re-dump.
+* 2026-12-14: `uta-diff` (`uta_20241220` → `uta`): transcript +4,733; exon_set +15,296 / −51; exon +192,598; exon_aln +131,981; gene +935; seq +4,821; seq_anno +4,855; associated_accessions +3,489; meta 1 changed (`updated on`). Nothing unique to the old schema except the 51 exon sets that changed: 37 deprecated alignments plus 14 transcripts with new exon structure. Their old versions are kept under `<method>/<sha1[:8]>`. The schema was renamed to `uta_20261214` and dumped.
+* 2026-12-14: the dump written by `uta-load` had no `REFRESH` for `tx_def_summary_mv`, which was left unpopulated by the `/dev/shm` failure. Refreshed all four matviews in `uta_20261214` with parallel query off, and dumped again with `pg_dump` 17.12. `output/2026-12/artifacts/uta_20261214.pgd.gz` is 369,866,015 bytes, passes `gzip -t`, and contains all four `REFRESH MATERIALIZED VIEW` statements. The first dump is kept as `uta_20261214.pgd.gz.no-matview-refresh`. Checks: `tx_def_summary_mv` 333,823 rows; `tx_exon_aln_v` has PUBLIC SELECT; `meta` `updated on` 2026-12-14T04:30:15, `schema_version` 1.2. `uta version` still reads `0.2.0a2.dev11+n52ed6e969cfc`, because `update-meta-data` doesn't touch it.
+* 2026-12-14: **baseline candidate `uta_20261214` complete.** Not published.
+
+## Report notes for uta_20261214
+
+* **Changed exon structures vs. MANE (MANE GRCh38 v1.5).** The 51 changed exon sets belong to 19 transcripts. One is MANE Select: `NM_001415000.1` (LOC128125817, an 81 nt transcript whose CDS covers its whole length). NCBI fixed its exon structure from one exon `0,68`, which ended before the CDS end at 81, to `0,68;68,81` without changing the version. Five are non-MANE MSH2 transcripts (`NM_001406635.1`, `NM_001406636.1`, `NM_001406640.1`, `NM_001406642.1`, `NR_176242.1`); MSH2's MANE Select `NM_000251.3` is unchanged. The rest: `NM_000913.6` (OPRL1, alt-locus alignment only), 10 LOC105376944 and 2 LOC105372669 non-coding transcripts. To repeat the check, look for exon sets whose method contains `/` and that are new since the previous release.
+* **translation_exception:** 299 → 302 rows. New: `NM_001436107.1` 166–169 Met (FNDC5, non-AUG start), `NM_001441699.1` 115–118 Met (RESP18, non-AUG start), `NM_001446757.1` 649–651 TERM (TMEM247, stop completed by poly(A)). The other 88 transcripts with `transl_except` in txinfo were already loaded with the same exceptions.
+
+* Next: fix the [follow-ups](/operations/follow-ups.md) on the branch and rebuild for comparison.
 
 ## Translation exceptions in uta_20261214
 
