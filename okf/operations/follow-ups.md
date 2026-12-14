@@ -43,7 +43,7 @@ To plan:
 
 To plan:
 
-* Check, using the GenBank scan of exon features per record, whether this depends on record date or record type.
+* Scan result (all 95,626 NM/NR records in the 15 `human.N.rna.gbff.gz` files): exactly the 849 skipped records have no `exon` feature; every other record has at least one. It doesn't depend on record date: by LOCUS year, 2020: 15, 2021: 6, 2022: 120, 2023: 411, 2024: 45, 2025: 179, 2026: 73. It isn't limited to single-exon transcripts either: of the 773 that have a GRCh38/GRCh37 primary alignment, 702 align as multi-exon and 71 as single-exon. So it's a property of certain records, not a new NCBI policy. Still to check: RefSeq status (VALIDATED, PROVISIONAL, ...) and the `COMMENT` / `PRIMARY` block of these records.
 * Derive the transcript exon structure from NCBI's `cDNA_match` alignments (transcript coordinates in `Target`) when the record has no exon features, or treat a record without exon features but with a single-block alignment as single-exon.
 * Load the 849 transcripts in a follow-up pass.
 
