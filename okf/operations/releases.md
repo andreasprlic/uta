@@ -73,7 +73,27 @@ Progress:
 * **translation_exception:** 299 → 302 rows. New: `NM_001436107.1` 166–169 Met (FNDC5, non-AUG start), `NM_001441699.1` 115–118 Met (RESP18, non-AUG start), `NM_001446757.1` 649–651 TERM (TMEM247, stop completed by poly(A)). The other 88 transcripts with `transl_except` in txinfo were already loaded with the same exceptions.
 
 * 2026-12-14: parser fixes on the branch. (1) `ncbi_parse_genomic_gff.py` takes each transcript/sequence pair from the first GFF only (648 doubled pairs). (2) New step `ncbi_fill_txinfo_exons.py` fills 789 of the 849 empty exon structures from the GRCh38 GFF. Offline simulation of load-exonset's exon count check on RefSeq 238 files: loadable exon sets 294,549 → 297,203, skipped for missing transcript exons 2,174 → 55, mismatches 3,749 → 3,214.
-* Next: rebuild the image, rerun `uta-extract` and `uta-load`, and compare with the baseline.
+* 2026-12-14: before the rerun, the first build was kept as schema `uta_20261214_baseline` and folders `output/2026-12/artifacts.baseline` and `logs.baseline` (`uta-load` drops an existing schema of the target name).
+* 2026-12-14: rerun with both fixes. `uta-extract` output matched the offline simulation exactly. Results against the baseline:
+
+| | Baseline | Rerun |
+|---|---|---|
+| `load-txinfo` skipped for no exons | 849 | 60 |
+| `load-txinfo` new transcripts | 4,733 | 5,518 (10 NM, 775 NR more) |
+| `load-exonset` new / unchanged / skipped / errors | 10,461 / 284,024 / 5,947 / 3 | 12,542 / 284,584 / 3,307 / 0 |
+| Exon structure mismatches | 3,797 | 3,264 |
+| `align-exons` pairs | 131,983 | 139,317 |
+| `transcript` rows | 333,823 | 334,608 |
+| `splign` exon sets | 506,864 | 508,945 |
+| `exon_aln` rows | 7,076,524 | 7,083,858 |
+| `tx_def_summary_mv` rows | 333,823 | 334,608 |
+
+  * No transcript of the baseline is missing. Of the 785 new transcripts, 73 are single-exon. Their GRCh38 and T2T alignments: 13 have one, 274 two, 477 three, 21 four or five. None is MANE.
+  * Of the 789 filled records, 4 already existed in uta_20241220. 3 got the same exons as before. The fourth, `NR_135638.1` (LOC101928475), had the stored exon `54,976`, which doesn't start at 0. The derived structure `0,54;54,976` covers the full 976 nt. Its `NC_000017.11` and `NC_060941.1` alignments gain the matching 54 nt first exon, and the old versions are kept as `splign/<sha>` and `transcript/<sha>`.
+  * `uta-diff` against uta_20241220: transcript +5,518, exon_set +18,168 / −54, exon +202,756, exon_aln +139,315, gene +935, seq +4,821, seq_anno +4,855, associated_accessions +3,489.
+  * Dump `uta_20261214.pgd.gz`: 370,092,631 bytes. `gzip -t` passes, and the dump has the four REFRESH statements and the PUBLIC grants. `meta.updated on` is 2026-12-14T12:35:44. The baseline dump is in `artifacts.baseline`.
+  * Found: `transcript.hgnc` is empty for all transcripts added since uta_20241220 (5,769). hgvs `get_tx_for_gene` misses them. See [follow-ups](/operations/follow-ups.md).
+* Next: decide whether to fix `transcript.hgnc` before publishing, then publish.
 
 ## Translation exceptions in uta_20261214
 
