@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-12-14
+* **Update**: uta_20261214 step 1 (`seqrepo-pull`) done. Recorded the snapshot stats in the [build record](/operations/releases.md), and added verification steps to [seqrepo-pull](/workflow/seqrepo-pull.md).
 * **Creation**: Added the [run checklist](/workflow/run-checklist.md) and started the uta_20261214 [build record](/operations/releases.md).
 * **Update**: `uta-load` now runs `grant-permissions`. Updated [uta-load](/workflow/uta-load.md) and [known issues](/operations/known-issues.md#matviews-and-grants).
 * **Correction**: [Views](/schema/views.md) and known issues wrongly said `tx_exon_aln_mv` stays empty and can ship empty. The migration refreshes it, and dumps rebuild it with `REFRESH` on restore. Added notes on its size and that hgvs doesn't use it.

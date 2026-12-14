@@ -26,7 +26,7 @@ sources:
 |-------|-------|
 | Base release | `uta_20241220` (`biocommons/uta:uta_20241220`, schema_version 1.2) |
 | Passes | 2A only (mito and splign-manual carried over from the base) |
-| SeqRepo snapshot | `2024-12-20`, the latest remote instance as of 2026-12-14 |
+| SeqRepo snapshot | `2024-12-20`, the latest remote instance as of 2026-12-14. Pulled `master`: 1,144,093 sequences, 5,865,328 aliases, 35 namespaces, 13.5 GB |
 | NCBI download date | pending |
 | Repo commit | branch `okf-knowledge-base-and-pass-chaining` at 91905d3 or later |
 | Work dirs | `ncbi-data/2026-12`, `output/2026-12/{artifacts,logs}` |
@@ -35,7 +35,8 @@ sources:
 Progress:
 
 * 2026-12-14: setup done. The first `docker build` failed on `pkg_resources` (fixed by pinning setuptools <82). `grant-permissions` added to `uta-load`. The image was rebuilt and smoke-tested.
-* Next: step 1, `seqrepo-pull`.
+* 2026-12-14: step 1 `seqrepo-pull` finished without errors. Verified `master` with `show-status`, opened it writable, and fetched `NM_000059.4` and `NC_000001.11`. The volume uses 15 GB including the hard-linked snapshot.
+* Next: step 2A, `ncbi-download`.
 
 # Dumps seen locally
 
