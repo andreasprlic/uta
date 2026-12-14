@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-12-14
+* **Update**: uta_20261214 `seqrepo-load` done. The [build record](/operations/releases.md) has the load counts and a completeness check against SeqRepo.
 * **Update**: The [build record](/operations/releases.md#translation-exceptions-in-uta_20261214) now breaks down the 91 transcripts with `transl_except` by type.
 * **Update**: uta_20261214 `uta-extract` finished. The [build record](/operations/releases.md) now has the txinfo, exonset and filter counts, and explains the 4,294 NM/NR accessions in `gene2refseq` that are missing from the RefSeq mRNA release.
 * **Update**: [NCBI sources](/data/ncbi-sources.md) now explains that `human.N` is a size-based split number, not a chromosome.

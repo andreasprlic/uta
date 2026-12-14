@@ -50,7 +50,10 @@ Progress:
 * 2026-12-14: `codon_table` is 1 for all 70,993 NM and empty for NR. 91 transcripts have a `transl_except`.
 * 2026-12-14: exonsets. Coalescing `cdna_match` and `exon_block` gave 300,809 exonsets and skipped 25,077 duplicates; the `cdna_match` copy wins. Each skipped duplicate logs a WARNING, many of them on the T2T-CHM13 chromosomes (`NC_0609xx`). This is expected. `filter_exonset_transcripts` dropped exonsets for 312 transcripts that have no txinfo (`filtered_tx_acs.txt` has 337 lines), which leaves 300,472 `splign` exonsets in `exonsets.gz`. FASTA files were copied into the work dir.
 * 2026-12-14: `uta-extract` complete without errors.
-* Next: `seqrepo-load`, then `uta-load`.
+* 2026-12-14: `seqrepo-load` finished in 3 min 6 s for 33 FASTA files. It saw 471,567 sequences and added 3,625 new sequences and 8,051 new aliases to `master`; the counters in `seqrepo-load.log` are cumulative across files. A read-only check against `master/aliases.sqlite3` found every `txinfo` transcript (95,626), every linked protein (70,991) and every exonset contig (665) under a current NCBI alias. `master` now has 893,164 current NCBI aliases.
+* Observation: only 3,625 new sequences against the 2024-12-20 snapshot. Most of this release's sequences were already in SeqRepo, so the 8,051 new aliases are mostly new accession versions for sequences it already held.
+* Observation: the step logs from `uta-extract` are all 0 bytes, which is the `2>&1` placement issue in [known issues](/operations/known-issues.md). The only record of the parse is the terminal output.
+* Next: `uta-load`.
 
 ## Translation exceptions in uta_20261214
 
