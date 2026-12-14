@@ -6,6 +6,8 @@ okf_version: "0.2"
 
 Knowledge bundle for building a new release of the Universal Transcript Archive (UTA) from NCBI data and updating SeqRepo alongside it.
 
+To browse it as a web site, run `sbin/okf-site.py serve` and open http://127.0.0.1:8000/. The workflow `.github/workflows/okf-pages.yml` publishes it to GitHub Pages on each push to `main` that changes `okf/`.
+
 * [Overview](overview.md) - What the UTA update project is, who uses the output, and how the pieces fit together.
 
 # Sections

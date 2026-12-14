@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-12-14
+* **Update**: The bundle can now be browsed as a web site: `sbin/okf-site.py serve` locally, and GitHub Pages through `.github/workflows/okf-pages.yml`. See the [index](/index.md).
 * **Update**: Two parser fixes. Documented them in [uta-extract](/workflow/uta-extract.md), [intermediate files](/data/intermediate-files.md), [follow-ups](/operations/follow-ups.md) and the [build record](/operations/releases.md).
 * **Update**: Baseline candidate uta_20261214 complete. The [build record](/operations/releases.md) has the `uta-diff` results, the matview refresh and second dump, the MANE cross-check of changed exon structures, and the new translation exceptions.
 * **Creation**: Added [follow-ups](/operations/follow-ups.md) for problems left until after the release: exon structure mismatches (including exons doubled across GFFs) and GenBank records without exon features.
