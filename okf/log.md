@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-12-14
+* **Update**: Added `gene.hgnc_id` (migration `3b7d2c9e1f40`, schema 1.3) to the code and to uta_20261214. Updated [migrations](/schema/migrations.md), [tables](/schema/tables.md), [schema versioning](/concepts/schema-versioning.md), [follow-ups](/operations/follow-ups.md) and the [build record](/operations/releases.md).
 * **Update**: Fixed empty `transcript.hgnc` in the loader and in uta_20261214, and re-dumped. Added the HGNC ID column proposal to [follow-ups](/operations/follow-ups.md).
 * **Update**: Rerun of uta_20261214 with both parser fixes, compared with the baseline, in the [build record](/operations/releases.md). Added the empty `transcript.hgnc` regression to [follow-ups](/operations/follow-ups.md).
 * **Update**: The bundle can now be browsed as a web site: `sbin/okf-site.py serve` locally, and GitHub Pages through `.github/workflows/okf-pages.yml`. See the [index](/index.md).

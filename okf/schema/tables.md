@@ -1,7 +1,7 @@
 ---
 type: PostgreSQL Schema
 title: UTA tables
-description: Tables of a UTA release schema (schema_version 1.2), with keys and the loader that fills each one.
+description: Tables of a UTA release schema (schema_version 1.3), with keys and the loader that fills each one.
 resource: https://github.com/invitae/uta/blob/main/src/uta/models.py
 tags: [schema, postgres, tables]
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T23:36:48Z }
@@ -19,7 +19,7 @@ Each release is its own PostgreSQL schema (for example `uta_20240915`) inside da
 |-------|-----|--------------|-----------|
 | `meta` | `key` | `value`. Keys include `schema_version`, `created on`, `updated on`, `license` | `create-schema`, `update-meta-data` |
 | `origin` | `origin_id` | `name` (unique, e.g. `NCBI`), `descr`, `url`, `url_ac_fmt` | loaders, via get-or-insert |
-| `gene` | `gene_id` | `hgnc`, `symbol`, `maploc`, `descr`, `summary`, `aliases`, `type`, `xrefs` | `load-geneinfo` |
+| `gene` | `gene_id` (NCBI Gene ID) | `hgnc_id` (for example `HGNC:1100`, indexed, since 1.3), `hgnc`, `symbol`, `maploc`, `descr`, `summary`, `aliases`, `type`, `xrefs` | `load-geneinfo` |
 | `transcript` | `ac` | `origin_id`, `gene_id` → gene, `hgnc` (indexed, kept since IPVC-2695), `cds_start_i`, `cds_end_i`, `cds_md5`, `codon_table` (default `1`) | `load-txinfo` |
 | `translation_exception` | `translation_exception_id` | `tx_ac` → transcript, `start_position`, `end_position`, `amino_acid` | `load-txinfo` |
 | `exon_set` | `exon_set_id` | `tx_ac` → transcript, `alt_ac`, `alt_strand`, `alt_aln_method` | `load-txinfo` (method `transcript`), `load-exonset` |

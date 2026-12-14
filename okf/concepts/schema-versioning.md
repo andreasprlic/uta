@@ -21,9 +21,9 @@ sources:
 | | Example | Where | Meaning |
 |---|---|---|---|
 | Release / data version | `uta_20240915` | PostgreSQL schema name, Docker tag, dump filename | When the data was loaded. An optional letter suffix (`b`, `c`) marks a re-cut. |
-| Schema version | `1.2` | `meta.schema_version`; `schema_version` in `src/uta/models.py` | Shape of the tables and views. Clients check it for compatibility. |
+| Schema version | `1.3` | `meta.schema_version`; `schema_version` in `src/uta/models.py` | Shape of the tables and views. Clients check it for compatibility. |
 
-`uta_20210129b` is schema `1.1`. The gene_id changes moved the code to `1.2`.[^models] `uta update-meta-data` (run by [uta-load](/workflow/uta-load.md)) sets `meta.schema_version` to the code's value if they differ, and sets `meta."updated on"` to now.[^loading]
+`uta_20210129b` is schema `1.1`. The gene_id changes moved the code to `1.2`, and `gene.hgnc_id` moved it to `1.3` (uta_20261214).[^models] `uta update-meta-data` (run by [uta-load](/workflow/uta-load.md)) sets `meta.schema_version` to the code's value if they differ, and sets `meta."updated on"` to now.[^loading]
 
 # Rule of thumb
 

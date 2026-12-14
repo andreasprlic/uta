@@ -19,7 +19,7 @@ sources:
 
 # Chain
 
-Oldest first. `head` is `77076df4224c`.[^versions]
+Oldest first. `head` is `3b7d2c9e1f40`.[^versions]
 
 | Revision | Change | Ticket |
 |----------|--------|--------|
@@ -32,6 +32,7 @@ Oldest first. `head` is `77076df4224c`.[^versions]
 | `f885cb84efce` | Fix `tx_alt_exon_pairs_v` | IPVC-2425 |
 | `19561fe444c8` | `tx_exon_aln_mv` materialized view | IPVC-2422 |
 | `77076df4224c` | Index on `transcript.hgnc` | IPVC-2695 |
+| `3b7d2c9e1f40` | `gene.hgnc_id` (indexed), filled from `gene.xrefs`; schema 1.3 | uta_20261214 |
 
 # During an update
 

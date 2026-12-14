@@ -69,7 +69,9 @@ To plan:
 
 Idea: set `hgnc=ti.gene_symbol` again in `load-txinfo`, and backfill in the release (`update transcript t set hgnc = g.symbol from gene g where t.gene_id = g.gene_id and coalesce(t.hgnc, '') = ''`). This is a candidate to fix before publishing uta_20261214, not after.
 
-# 4. Stable gene identifiers: HGNC ID (proposal)
+# 4. Stable gene identifiers: HGNC ID
+
+**Status 2026-12-14: UTA part done** (user decision: in this release). Migration `3b7d2c9e1f40` adds `gene.hgnc_id`, and `load-geneinfo` sets it. Schema version is now 1.3. Still to do: the hgvs side (`get_tx_for_hgnc_id`, and possibly `get_tx_for_gene_id`), as a PR to biocommons/hgvs.
 
 Gene symbols change over time; HGNC IDs and NCBI Gene IDs don't. UTA stores the NCBI Gene ID as `gene.gene_id` (primary key) and `transcript.gene_id`. The HGNC ID is only inside the free-text `gene.xrefs` (`HGNC:HGNC:1100` for BRCA1). hgvs uses neither; it looks transcripts up by `transcript.hgnc` symbol.
 

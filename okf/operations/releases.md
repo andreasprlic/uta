@@ -94,7 +94,8 @@ Progress:
   * Dump `uta_20261214.pgd.gz`: 370,092,631 bytes. `gzip -t` passes, and the dump has the four REFRESH statements and the PUBLIC grants. `meta.updated on` is 2026-12-14T12:35:44. The baseline dump is in `artifacts.baseline`.
   * Found: `transcript.hgnc` is empty for all transcripts added since uta_20241220 (5,769). hgvs `get_tx_for_gene` misses them. See [follow-ups](/operations/follow-ups.md).
 * 2026-12-14: `transcript.hgnc` fixed (user: must have). `load-txinfo` sets it again. In uta_20261214, 5,769 rows were backfilled from `gene.symbol`, and `meta.updated on` was set. hgvs's `tx_for_gene` query now finds the new transcripts (for example `EFNA4-EFNA3` → `NM_001407761.1` on GRCh37, GRCh38 and T2T). New dump: 370,038,739 bytes, `gzip -t` passes, with the REFRESH statements and grants. The previous dump is kept as `.before-hgnc-fix`.
-* Next: decide whether a `gene.hgnc_id` column goes into this release (see [follow-ups](/operations/follow-ups.md)), then publish.
+* 2026-12-14: `gene.hgnc_id` added (user decision). Migration `3b7d2c9e1f40` was applied to uta_20261214 by renaming it to `uta`, running `alembic upgrade head` and `update-meta-data` from the `uta-update` image, and renaming it back. 45,701 of 230,103 genes have an HGNC ID, and none was missed by the backfill. Schema version is now 1.3. Looking up transcripts by HGNC ID uses the new index; `HGNC:1100` returns the same 376 BRCA1 transcripts as `gene_id = '672'`. Symbols drift and IDs don't: `HGNC:7422` is now `COX3` (formerly MT-CO3), and `HGNC:58086` finds a transcript whose `transcript.hgnc` is still `LOC283194`. New dump: 370,129,510 bytes, verified. Earlier dumps are kept as `.before-hgnc-id`, `.before-hgnc-fix` and `.no-matview-refresh`.
+* Next: publish uta_20261214, then the hgvs PR for HGNC ID lookup.
 
 ## Translation exceptions in uta_20261214
 
