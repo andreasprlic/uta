@@ -41,6 +41,7 @@ Progress:
 * 2026-12-14: `ncbi-download` complete: 56 files, 10 GB, every file passed its size check and its md5 or gzip check. `gene2refseq.gz` took 156 s.
 * 2026-12-14: `uta-extract` started. `geneinfo.gz`: 194,230 human genes, none with an empty `hgnc`.
 * 2026-12-14: `assocacs.gz`: 277,172 rows (NM 74,830 / XM 126,668 / NR 25,088 / XR 50,573), of which 197,697 link to a protein. Non-coding rows have `pro_ac` `-`. 13 mitochondrial proteins (YP_) have `tx_ac` `-`, because mito genes have no RNA accession; they are covered by the mito pass.
+* 2026-12-14: `ncbi-parse-gbff` runs at about 1–8 minutes per file (`human.4`: 11,978 NM + 295 NR; `human.15`: 2,543 NM + 229 NR plus 63k XM/XR skipped; `human.10`: XM/XR only).
 * Next: wait for `uta-extract` to finish.
 
 # Dumps seen locally

@@ -34,6 +34,10 @@ All output goes to `$UTA_ETL_WORK_DIR` (mounted as `/uta-extract/work`).[^script
 
 File formats are described in [intermediate files](/data/intermediate-files.md).
 
+# ncbi-parse-gbff
+
+It writes only `NM_` and `NR_` records to `txinfo.gz`. Predicted `XM_` and `XR_` models are counted in the log (`Counter({...})`) but skipped, after being fully parsed by Biopython. A file holding only XM/XR records therefore logs "0 genes" (for example `human.10`, 8 minutes in 2026-12). In the 2026-12 run this step took about 4–8 minutes per file, about 1 hour for 15 files. The script also contains a fast line-level pre-filter, `gbff_filter`, that is never called; see [known issues](/operations/known-issues.md#ncbi-parse-gbff-speed-and-gene-total).
+
 # Why steps 4 to 6 exist
 
 Exons in the genomic GFF can contain micro-introns where NCBI models frameshifting indels. cDNA_match records carry the indels without micro-introns. `coalesce_exonsets.py` keeps the first exon set seen for each `(tx_ac, alt_ac)` pair, and cDNA_match is listed first, so it wins.[^ipvc-2438] See [cDNA_match alignments](/concepts/cdna-match-alignments.md).

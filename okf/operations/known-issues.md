@@ -53,6 +53,11 @@ The 2C compose file (`misc/splign-manual/docker-compose-splign-manual.yml`) also
 
 From 2026-06-01, `ftp.ncbi.nlm.nih.gov` refuses rsync. `sbin/ncbi-download` and the historical backfill's downloader both used it. `ncbi-download` now uses HTTPS: see [ncbi-download](/workflow/ncbi-download.md#why-not-rsync). Port 873 to `dl.biocommons.org` still works, so `seqrepo-pull` is unaffected.
 
+# ncbi-parse-gbff speed and gene total
+
+* `sbin/ncbi-parse-gbff` parses every GenBank record with Biopython, then discards XM/XR. Most of the 15 files' records are XM/XR. The unused `gbff_filter()` in the same script skips non-`LOCUS N[MR]` records before parsing. Wiring it in (`Bio.SeqIO.parse(gbff_filter(flo), "gb")`) should cut the step substantially. Not yet tested.
+* The final log line's gene total uses `total_genes ^= genes` (symmetric difference), so genes seen in an even number of files cancel out. Use `|=`. Only the log is affected.
+
 # Matviews and grants
 
 **Grants (fixed 2026-12-14).** `sbin/uta-load` didn't run `uta grant-permissions`, although the legacy `loading/Makefile` did.[^makefile] Migrations drop and recreate views and add tables, which loses their grants. The 2024 build dump `uta_20240915` had no SELECT for `PUBLIC` on `tx_exon_aln_v`, `tx_def_summary_v`, `tx_alt_exon_pairs_v`, `translation_exception`, `tx_exon_aln_mv` or `tx_def_summary_mv`. hgvs reads the first two as `anonymous`. `uta-load` now runs `grant-permissions` after `align-exons`, before the rename and dump, and grants survive the rename. The `tx_exon_aln_mv` migration also grants on the wrong object (`tx_exon_set_summary_mv`); `grant-permissions` covers that too.
