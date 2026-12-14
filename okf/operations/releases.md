@@ -7,6 +7,9 @@ status: draft
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:15:00Z }
 stale_after: 2027-06-13T00:00:00Z
 sources:
+  - id: txinfo-te
+    resource: output/2026-12/artifacts/txinfo.gz
+    title: uta_20261214 txinfo.gz transl_except column
   - id: readme
     resource: https://github.com/invitae/uta/blob/main/README.md
     title: README
@@ -48,6 +51,23 @@ Progress:
 * 2026-12-14: exonsets. Coalescing `cdna_match` and `exon_block` gave 300,809 exonsets and skipped 25,077 duplicates; the `cdna_match` copy wins. Each skipped duplicate logs a WARNING, many of them on the T2T-CHM13 chromosomes (`NC_0609xx`). This is expected. `filter_exonset_transcripts` dropped exonsets for 312 transcripts that have no txinfo (`filtered_tx_acs.txt` has 337 lines), which leaves 300,472 `splign` exonsets in `exonsets.gz`. FASTA files were copied into the work dir.
 * 2026-12-14: `uta-extract` complete without errors.
 * Next: `seqrepo-load`, then `uta-load`.
+
+## Translation exceptions in uta_20261214
+
+91 nuclear NM transcripts carry `transl_except` (101 positions: 86 transcripts have one, 2 have two, and 3 have ten). Counted from `txinfo.gz`. Mito transcripts are not included, because they come from the earlier mito pass.[^txinfo-te]
+
+| `aa:` | Positions | Meaning | Genes |
+|-------|-----------|---------|-------|
+| `Sec` | 82 | UGA recoded as selenocysteine | the 25 human selenoprotein genes: DIO1–3, GPX1–4/6, MSRB1, SELENOF/H/I/K/M/N/O/P/S/T/V/W, SEPHS2, TXNRD1–3. SELENOP has 10 Sec codons per transcript. |
+| `Met` | 20 | non-AUG start codon translated as Met | CEBPA, EIF4G2 (×3), FNDC5 (×2), KCTD11, MDFIC (×2), MRTFA (×3), PRPS1L1, RESP18, SP3, TEAD1, TEAD3 (×2), TRPV6, WDR26 |
+| `OTHER` | 14 | programmed stop-codon readthrough; the inserted residue is not specified | ACP2, AGO1, AQP4 (×3), LDHB, MAPK10, MDH1, MPZ, MTCH2, OPRK1, OPRL1, SACM1L, VDR |
+| `TERM` | 2 | stop codon completed by the poly(A) tail | TMEM247 (×2) |
+| `Leu` | 1 | CUG start translated as Leu (PTEN-L isoform) | PTEN `NM_001304717.5` |
+| `Ser` | 1 | readthrough with Ser inserted (VEGF-Ax) | VEGFA `NM_001317010.2` |
+
+These are stored in the `translation_exception` table (see [translation exceptions](/concepts/translation-exceptions.md)). `uta-diff` doesn't compare that table, so a release-to-release check has to query it directly (see [known issues](/operations/known-issues.md)).
+
+[^txinfo-te]: output/2026-12/artifacts/txinfo.gz, column transl_except
 
 # Dumps seen locally
 
