@@ -6,6 +6,12 @@ tags: [issues, troubleshooting, qa]
 status: draft
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T03:00:00Z }
 sources:
+  - id: bc-302
+    resource: https://dl.biocommons.org/uta/uta_20241220.pgd.gz
+    title: dl.biocommons.org human-verify redirect (observed 2026-12-14)
+  - id: existing-db
+    resource: misc/existing-db/docker-compose-existing-db.yml
+    title: compose overlay for an existing database volume
   - id: readme
     resource: https://github.com/invitae/uta/blob/main/README.md
     title: README
@@ -90,3 +96,13 @@ The README used to set `export UTA_ETL_OLD_UTA_VERSION=UTA_ETL_OLD_UTA_IMAGE_TAG
 [^create]: etc/scripts/create-new-schema.sh
 [^makefile]: loading/Makefile (legacy)
 [^diff]: sbin/uta-diff
+
+# dl.biocommons.org blocks scripted downloads
+
+Since at least 2026-12-14, `https://dl.biocommons.org/uta/<release>.pgd.gz` redirects non-browser clients (302) to `human-verify.html`.[^bc-302] The `biocommons/uta` image's init script runs `curl` without checking the result, so it stores the HTML, the restore fails, and the script still reports success. The `uta` service then never becomes healthy, and `uta-load` and `uta-check-transcripts` fail with "dependency failed to start".
+
+Workaround: run `uta` on a volume that already holds the restored data directory (`<volume>/<release>/`), using `misc/existing-db/docker-compose-existing-db.yml` and `UTA_ETL_DB_VOLUME`.[^existing-db] Use a copy, because `uta-load` writes to it. Alternatively, download the dump in a browser and mount it at `/tmp/<release>.pgd.gz` in the container; the init script skips `curl` when that file exists. `rsync` from `dl.biocommons.org` (the SeqRepo pull) still works.
+
+[^bc-302]: curl -D - https://dl.biocommons.org/uta/uta_20241220.pgd.gz, 2026-12-14
+[^existing-db]: misc/existing-db/docker-compose-existing-db.yml
+

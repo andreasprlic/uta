@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-12-14
+* **Update**: `dl.biocommons.org` now blocks scripted dump downloads, so the `uta` service starts empty and never becomes healthy. Added the existing-volume overlay, a [known issues](/operations/known-issues.md#dlbiocommonsorg-blocks-scripted-downloads) entry and the [build record](/operations/releases.md) entry.
 * **Update**: uta_20261214 `seqrepo-load` done. The [build record](/operations/releases.md) has the load counts and a completeness check against SeqRepo.
 * **Update**: The [build record](/operations/releases.md#translation-exceptions-in-uta_20261214) now breaks down the 91 transcripts with `transl_except` by type.
 * **Update**: uta_20261214 `uta-extract` finished. The [build record](/operations/releases.md) now has the txinfo, exonset and filter counts, and explains the 4,294 NM/NR accessions in `gene2refseq` that are missing from the RefSeq mRNA release.

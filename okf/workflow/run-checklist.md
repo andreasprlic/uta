@@ -50,7 +50,12 @@ docker compose run ncbi-download          # HTTPS; restartable; preview with: do
 docker compose run uta-extract
 docker compose run uta-check-transcripts   # optional QA
 docker compose run seqrepo-load
-docker compose run uta-load
+# uta-load needs the old release in the `uta` service. dl.biocommons.org blocks the
+# image's scripted download, so start it on a copy of an already-restored volume:
+docker volume create uta_etl_db
+docker run --rm -v <restored-volume>:/src:ro -v uta_etl_db:/dst alpine cp -a /src/$UTA_ETL_OLD_UTA_IMAGE_TAG /dst/
+export UTA_ETL_DB_VOLUME=uta_etl_db
+docker compose -f docker-compose.yml -f misc/existing-db/docker-compose-existing-db.yml run --rm uta-load
 ```
 
 # After the load
@@ -67,6 +72,7 @@ docker compose run uta-load
 | `docker build` fails in `pip install -e .` with `No module named 'pkg_resources'` | setuptools 82 removed `pkg_resources`; `setuptools_scm==1.11.1`, `uta` and `yoyo` import it | pin `setuptools<82` (commit 02f519c) |
 | Published schema not readable by `anonymous` | `uta-load` never re-granted after migrations | `grant-permissions` step (commit 91905d3) |
 | `ncbi-download` fails: `failed to connect to ftp.ncbi.nlm.nih.gov ... Connection refused` | NCBI retired rsync on 2026-06-01 | HTTPS downloader (commit c6be60b) |
+| `uta` never healthy; `uta-load` fails with `dependency failed to start: container uta is unhealthy` | `dl.biocommons.org` redirects scripted downloads to `human-verify.html`, so the image restores nothing | existing-volume overlay (see [known issues](/operations/known-issues.md#dlbiocommonsorg-blocks-scripted-downloads)) |
 | 2C can't reach SeqRepo | splign-manual service lacked `seqrepo-volume` | mount added (commit 3312e99) |
 
 # macOS / Rancher Desktop

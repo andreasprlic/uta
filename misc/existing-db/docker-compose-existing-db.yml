@@ -1,0 +1,20 @@
+# Run the `uta` service on an already-restored database volume instead of
+# downloading and restoring the dump at startup.
+#
+# dl.biocommons.org redirects scripted downloads to a human-verification page,
+# so the biocommons/uta image's init script fetches HTML instead of the dump.
+#
+# The volume must contain the data directory the image expects,
+# <volume>/${UTA_ETL_OLD_UTA_IMAGE_TAG}/ (PGDATA), restored by the same image.
+# uta-load writes into it, so use a copy rather than a volume you rely on.
+#
+#   export UTA_ETL_DB_VOLUME=uta_etl_db
+#   docker compose -f docker-compose.yml -f misc/existing-db/docker-compose-existing-db.yml run --rm uta-load
+services:
+  uta:
+    volumes:
+      - uta-db:/var/lib/postgresql/data
+volumes:
+  uta-db:
+    external: true
+    name: ${UTA_ETL_DB_VOLUME}

@@ -53,7 +53,9 @@ Progress:
 * 2026-12-14: `seqrepo-load` finished in 3 min 6 s for 33 FASTA files. It saw 471,567 sequences and added 3,625 new sequences and 8,051 new aliases to `master`; the counters in `seqrepo-load.log` are cumulative across files. A read-only check against `master/aliases.sqlite3` found every `txinfo` transcript (95,626), every linked protein (70,991) and every exonset contig (665) under a current NCBI alias. `master` now has 893,164 current NCBI aliases.
 * Observation: only 3,625 new sequences against the 2024-12-20 snapshot. Most of this release's sequences were already in SeqRepo, so the 8,051 new aliases are mostly new accession versions for sequences it already held.
 * Observation: the step logs from `uta-extract` are all 0 bytes, which is the `2>&1` placement issue in [known issues](/operations/known-issues.md). The only record of the parse is the terminal output.
-* Next: `uta-load`.
+* 2026-12-14: the first `uta-load` failed after 820 s with "container uta is unhealthy". `dl.biocommons.org` now answers scripted downloads with a 302 to `human-verify.html`. The image's `load-uta.sh` saved that 138-byte HTML as the dump, `gzip` failed with "not in gzip format", the script still printed "installed", and the health check never found `uta_20241220.meta`. Fix: copied the already-restored `uta_20241220` data directory from the hgvs `uta_vol` volume into a new volume `uta_etl_db`, and started `uta` on it with the new overlay `misc/existing-db/docker-compose-existing-db.yml`. It was healthy within seconds, with no restore under emulation.
+* 2026-12-14: base `uta_20241220` checks: 329,090 transcripts, 37 mito (`NC_012920.1_%`), `alembic_version` and `translation_exception` present, `schema_version` 1.2.
+* Next: `uta-load` with the overlay.
 
 ## Translation exceptions in uta_20261214
 
