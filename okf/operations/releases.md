@@ -42,7 +42,12 @@ Progress:
 * 2026-12-14: `uta-extract` started. `geneinfo.gz`: 194,230 human genes, none with an empty `hgnc`.
 * 2026-12-14: `assocacs.gz`: 277,172 rows (NM 74,830 / XM 126,668 / NR 25,088 / XR 50,573), of which 197,697 link to a protein. Non-coding rows have `pro_ac` `-`. 13 mitochondrial proteins (YP_) have `tx_ac` `-`, because mito genes have no RNA accession; they are covered by the mito pass.
 * 2026-12-14: `ncbi-parse-gbff` runs at about 1–8 minutes per file (`human.4`: 11,978 NM + 295 NR; `human.15`: 2,543 NM + 229 NR plus 63k XM/XR skipped; `human.10`: XM/XR only).
-* Next: wait for `uta-extract` to finish.
+* 2026-12-14: `ncbi-parse-gbff` done after 15 files (02:08, about 1 h 50 min): NM 70,993 / NR 24,633 / XM 126,668 / XR 50,573. The XM and XR totals match `assocacs` exactly.
+* 2026-12-14: `txinfo.gz` holds 70,993 NM + 24,633 NR, which is 3,837 NM and 455 NR fewer than `assocacs`. None of the 4,294 missing accessions appear in the release's `human.*.rna.fna.gz` (272,867 sequences), so they are listed in `gene2refseq` but not in this RefSeq mRNA release. They can't be loaded, because there is no record or sequence for them. Two accessions differ only by version (`NM_001004065.5` and `NM_001198656.2` in txinfo, the older version in `gene2refseq`).
+* 2026-12-14: `codon_table` is 1 for all 70,993 NM and empty for NR. 91 transcripts have a `transl_except`.
+* 2026-12-14: exonsets. Coalescing `cdna_match` and `exon_block` gave 300,809 exonsets and skipped 25,077 duplicates; the `cdna_match` copy wins. Each skipped duplicate logs a WARNING, many of them on the T2T-CHM13 chromosomes (`NC_0609xx`). This is expected. `filter_exonset_transcripts` dropped exonsets for 312 transcripts that have no txinfo (`filtered_tx_acs.txt` has 337 lines), which leaves 300,472 `splign` exonsets in `exonsets.gz`. FASTA files were copied into the work dir.
+* 2026-12-14: `uta-extract` complete without errors.
+* Next: `seqrepo-load`, then `uta-load`.
 
 # Dumps seen locally
 
