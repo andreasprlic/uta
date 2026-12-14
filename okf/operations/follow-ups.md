@@ -1,0 +1,60 @@
+---
+type: Plan
+title: Follow-ups after the uta_20261214 update
+description: Problems seen during the uta_20261214 build that are deliberately left for after the release, with evidence and a first idea for each fix.
+tags: [follow-up, exonset, parser, qa]
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T05:30:00Z }
+sources:
+  - id: load-exonsets-log
+    resource: output/2026-12/logs/load-exonsets.log
+    title: uta_20261214 load-exonset log
+  - id: load-txinfo-log
+    resource: output/2026-12/logs/load-txinfo.log
+    title: uta_20261214 load-txinfo log
+  - id: genomic-gff
+    resource: sbin/ncbi_parse_genomic_gff.py
+    title: sbin/ncbi_parse_genomic_gff.py
+  - id: seqrecord
+    resource: src/uta/parsers/seqrecord.py
+    title: src/uta/parsers/seqrecord.py (exons_se_i)
+---
+
+# How to use this page
+
+The user decided on 2026-12-14 to finish the update first and plan these fixes afterwards. Each item records what was seen, how many transcripts are affected, and a first idea. None of them blocks the release. The [build record](/operations/releases.md) has the context.
+
+# 1. Exon structure mismatches in load-exonset
+
+`load-exonset` compares the number of exons in each genome alignment with the transcript's own exon structure (`alt_aln_method = 'transcript'`) and skips the alignment if they differ. uta_20261214 logged **3,797 mismatches for 2,817 distinct transcripts**. Most are on GRCh37 patch and alternate-locus contigs (`NW_` 1,771, `NT_` 893), with 682 on T2T and 451 on primary chromosomes (375 GRCh37, 76 GRCh38). In 2,244 cases the transcript has more exons than the alignment; in 1,553 it has fewer.[^load-exonsets-log]
+
+Known cause for part of it (about 600 cases, where the alignment has exactly twice the exons): GRCh37 patch contigs such as `NW_003871093.1` are annotated in both the GRCh37 and the GRCh38 GFF. `ncbi_parse_genomic_gff.py` reads all GFFs and joins exons for the same transcript and contig, so each exon appears twice (`NM_001257309.1` on `NW_003871093.1`: `4258,5284;4258,5284`). The same doubling caused the 3 `n_errors` (unique violation on `end_i_must_be_unique_in_exon_set`).[^genomic-gff]
+
+To plan:
+
+* Deduplicate exons per transcript and contig in `ncbi_parse_genomic_gff.py`, or key the alignments by assembly as well as contig.
+* Classify the other ~3,200: fewer alignment exons than transcript exons (small introns or indels merged, partial alignments on patch contigs) versus more (split alignments). Decide which can be loaded, for example as a different `alt_aln_method`.
+* Compare with uta_20241220 to see whether these transcripts had exon sets on those contigs before, so it's clear whether the release lost anything.
+* Make `load-exonset` log one line per skipped alignment instead of a full traceback.
+
+# 2. GenBank records without exon features
+
+`load-txinfo` skipped **849 transcripts (61 NM, 788 NR)** with "no exons?!". 818 of them are new in this release. Their GenBank records have no `exon` features (for example `NR_199598.1`, GRIK1-AS3, dated 06-MAY-2025, has only `source`, `gene` and `ncRNA`). UTA takes a transcript's exon structure only from `exon` features, so these transcripts and their 2,174 genome alignments are missing.[^load-txinfo-log][^seqrecord]
+
+To plan:
+
+* Check, using the GenBank scan of exon features per record, whether this depends on record date or record type.
+* Derive the transcript exon structure from NCBI's `cDNA_match` alignments (transcript coordinates in `Target`) when the record has no exon features, or treat a record without exon features but with a single-block alignment as single-exon.
+* Load the 849 transcripts in a follow-up pass.
+
+# 3. Smaller items found during this build
+
+* `create-new-schema.sh` runs `psql` without `ON_ERROR_STOP`, so SQL errors while copying the source schema are ignored. See [known issues](/operations/known-issues.md).
+* `uta-extract` step logs are empty because of the `2>&1` placement. See [known issues](/operations/known-issues.md).
+* `ncbi-parse-gbff` doesn't use its fast filter, and computes the gene total with `^=` instead of `|=`. See [known issues](/operations/known-issues.md).
+* `uta-diff` doesn't compare `translation_exception`.
+
+[^load-exonsets-log]: uta_20261214 load-exonset log
+[^genomic-gff]: sbin/ncbi_parse_genomic_gff.py
+[^load-txinfo-log]: uta_20261214 load-txinfo log
+[^seqrecord]: src/uta/parsers/seqrecord.py (exons_se_i)
