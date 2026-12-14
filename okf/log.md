@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-12-14
+* **Update**: [NCBI sources](/data/ncbi-sources.md) now explains that `human.N` is a size-based split number, not a chromosome.
 * **Update**: `ncbi-download` now checks gzip integrity for files without md5 checksums. [ncbi-download](/workflow/ncbi-download.md) explains why HTTPS was chosen over the NCBI Datasets CLI.
 * **Update**: NCBI retired rsync. Rewrote `ncbi-download` to use HTTPS, and updated [ncbi-download](/workflow/ncbi-download.md), [known issues](/operations/known-issues.md), the [run checklist](/workflow/run-checklist.md), the [build record](/operations/releases.md), [NCBI sources](/data/ncbi-sources.md) and the [historical backfill](/one-time/refseq-historical-backfill.md).
 * **Update**: uta_20261214 step 1 (`seqrepo-pull`) done. Recorded the snapshot stats in the [build record](/operations/releases.md), and added verification steps to [seqrepo-pull](/workflow/seqrepo-pull.md).
