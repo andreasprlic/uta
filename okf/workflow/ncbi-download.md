@@ -25,7 +25,7 @@ Reads `etc/ncbi-files.txt`, skipping comments and blank lines. Each line is a pa
 * A glob in the last path component, such as `refseq/H_sapiens/mRNA_Prot/human.*.rna.gbff.gz`, is matched against the HTTPS directory listing.
 * Each file goes to `<download_dir>/<path>`, the same layout the old rsync version produced, so [uta-extract](/workflow/uta-extract.md) is unchanged.
 * Files already present with the size NCBI reports are skipped, so an interrupted run can be restarted.
-* Files are checked against the directory's `md5checksums.txt` where there is one. Genome assembly directories have one; `mRNA_Prot` does not.
+* Files are checked against the directory's `md5checksums.txt` where there is one; genome assembly directories have one. Other `.gz` files (`mRNA_Prot`, `gene`) are decompressed once to check their gzip CRC-32. That catches truncated or corrupt downloads, but not a file NCBI replaced mid-release.
 * `--dry-run` lists the expanded file set without downloading. For the 2026-12 config that was 56 files, including 15 `human.N` sets.
 
 The compose service mounts the repo at `/opt/repos/uta`, so changes to this script take effect without rebuilding the image.
@@ -33,6 +33,10 @@ The compose service mounts the repo at `/opt/repos/uta`, so changes to this scri
 # Why not rsync
 
 NCBI retired rsync for its FTP site on 2026-06-01. Connections to port 873 are refused, while FTP and HTTPS still work.[^ncbi-rsync] The original script (`rsync -DHPRprtv ftp.ncbi.nlm.nih.gov::<path>`) fails with "Connection refused". `dl.biocommons.org` still serves rsync, so [seqrepo-pull](/workflow/seqrepo-pull.md) is unaffected.
+
+# Why not the NCBI Datasets CLI
+
+NCBI recommends its Datasets CLI (`datasets`) to former rsync users. It covers genome assemblies (sequence, GFF3, reports) and gene data packages, but not the RefSeq release files in `refseq/H_sapiens/mRNA_Prot/` (the `human.N.rna.gbff.gz` that build `txinfo`). Its gene output is also not the `gene_info` / `gene2refseq` flat files the parsers read. It writes zipped data packages with its own file names (`ncbi_dataset/data/<accession>/genomic.gff`), so using it for assemblies would mean renaming files to match `uta-extract`'s `GCF_*_genomic.gff.gz` glob, for files that HTTPS already serves with md5 checksums. HTTPS is NCBI's supported path for these FTP-site files.
 
 # What it fetches
 
