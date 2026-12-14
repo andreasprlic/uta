@@ -34,6 +34,8 @@ from typing import List, Optional
 from uta.formats.exonset import ExonSet, ExonSetWriter
 from uta.tools.file_utils import open_file
 
+logger = logging.getLogger(__name__)
+
 
 @dataclass
 class GFFRecord:
@@ -108,8 +110,17 @@ def _get_exon_number_from_id(alignment_id: str) -> int:
 
 
 def parse_gff_files(file_paths: List[str]) -> dict[str, List[GFFRecord]]:
+    """Read exon records from GFF files, grouped by transcript and sequence.
+
+    A sequence can be annotated in more than one GFF: GRCh37 patch scaffolds such as
+    NW_003871093.1 also appear in the GRCh38 GFF. Each transcript/sequence pair is taken from
+    the first file that has it; later files are ignored for that pair. Merging them would
+    list every exon twice, which load-exonset then rejects as an exon structure mismatch.
+    """
     tx_data = defaultdict(list)
+    key_source = {}  # key -> file it was first read from
     for file_path in file_paths:
+        file_data = defaultdict(list)
         with open_file(file_path) as f:
             for line in f:
                 if line.startswith("#"):
@@ -119,8 +130,29 @@ def parse_gff_files(file_paths: List[str]) -> dict[str, List[GFFRecord]]:
                 except ValueError as e:
                     raise Exception(f"Failed at line :{line} with error: {e}")
                 if record:
-                    tx_data[record.key].append(record)
+                    file_data[record.key].append(record)
+        n_dup = n_diff = 0
+        for key, records in file_data.items():
+            if key in key_source:
+                n_dup += 1
+                if _exon_spans(records) != _exon_spans(tx_data[key]):
+                    n_diff += 1
+                    logger.warning(
+                        f"{key}: exons in {file_path} differ from {key_source[key]}; keeping the latter"
+                    )
+                continue
+            key_source[key] = file_path
+            tx_data[key] = records
+        if n_dup:
+            logger.info(
+                f"{file_path}: ignored {n_dup} transcript/sequence pairs already read from an earlier file "
+                f"({n_diff} with different exons)"
+            )
     return {k: _sort_exons(v) for k, v in tx_data.items()}
+
+
+def _exon_spans(records: List[GFFRecord]) -> List[tuple]:
+    return sorted((r.start, r.end, r.strand) for r in records)
 
 
 def get_zero_based_exon_ranges(transcript_exons: List[GFFRecord]) -> str:
@@ -133,7 +165,7 @@ def get_zero_based_exon_ranges(transcript_exons: List[GFFRecord]) -> str:
 
 if __name__ == "__main__":
     logging_conf_fn = importlib_resources.files("uta").joinpath("etc/logging.conf")
-    logging.config.fileConfig(logging_conf_fn)
+    logging.config.fileConfig(logging_conf_fn, disable_existing_loggers=False)
     logging.getLogger().setLevel(logging.INFO)
     logger = logging.getLogger(__name__)
 

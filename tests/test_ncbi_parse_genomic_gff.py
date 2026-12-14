@@ -217,6 +217,30 @@ class TestGFFParsing(unittest.TestCase):
         parsed_result = parse_gff_files([self.temp_gff.name + ".gz"])
         self.assertEqual(parsed_result, expected_result)
 
+    def test_parse_gff_files_same_sequence_in_two_files_is_not_doubled(self):
+        # GRCh37 patch scaffolds (e.g. NW_003871093.1) are annotated in both the GRCh37 and the
+        # GRCh38 GFF. Each transcript/sequence pair must come from the first file only;
+        # merging would list every exon twice.
+        with NamedTemporaryFile("wt", suffix=".gff", delete=False) as second:
+            with open(self.temp_gff.name) as first:
+                second.write(first.read())
+        parsed_result = parse_gff_files([self.temp_gff.name, second.name])
+        self.assertEqual(
+            parsed_result,
+            {
+                "NR_046018.2:NC_000001.10": self.gff_records[:3],
+                "NR_046018.2:NC_000001.11": self.gff_records[3:],
+            },
+        )
+
+    def test_parse_gff_files_keeps_first_file_when_exons_differ(self):
+        with NamedTemporaryFile("wt", suffix=".gff", delete=False) as second:
+            second.write(
+                "NC_000001.10\tBestRefSeq\texon\t1\t100\t.\t+\t.\tID=exon-NR_046018.2-1;Parent=rna-NR_046018.2;transcript_id=NR_046018.2\n"
+            )
+        parsed_result = parse_gff_files([self.temp_gff.name, second.name])
+        self.assertEqual(parsed_result["NR_046018.2:NC_000001.10"], self.gff_records[:3])
+
     def test_get_zero_based_exon_ranges(self):
         # Test converting exon ranges to 0-based half-open format yields expected values
         exon_ranges = get_zero_based_exon_ranges(self.gff_records[:3])
