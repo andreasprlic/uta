@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-12-14
+* **Update**: Fixed empty `transcript.hgnc` in the loader and in uta_20261214, and re-dumped. Added the HGNC ID column proposal to [follow-ups](/operations/follow-ups.md).
 * **Update**: Rerun of uta_20261214 with both parser fixes, compared with the baseline, in the [build record](/operations/releases.md). Added the empty `transcript.hgnc` regression to [follow-ups](/operations/follow-ups.md).
 * **Update**: The bundle can now be browsed as a web site: `sbin/okf-site.py serve` locally, and GitHub Pages through `.github/workflows/okf-pages.yml`. See the [index](/index.md).
 * **Update**: Two parser fixes. Documented them in [uta-extract](/workflow/uta-extract.md), [intermediate files](/data/intermediate-files.md), [follow-ups](/operations/follow-ups.md) and the [build record](/operations/releases.md).

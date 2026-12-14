@@ -59,6 +59,8 @@ To plan:
 
 # 3. transcript.hgnc is empty for transcripts added since uta_20241220
 
+**Status 2026-12-14: fixed.** `load-txinfo` sets `hgnc` from `gene_symbol` again, for new transcripts and for existing ones whose `hgnc` is empty. In uta_20261214 all 5,769 were filled from `gene.symbol` (identical to txinfo `gene_symbol` for the 5,767 still in RefSeq; `NR_197358.1` and `NR_004430.3` are no longer in RefSeq), and the dump was redone. No matview reads `transcript.hgnc`, so no refresh was needed.
+
 **Found 2026-12-14.** IPVC-2264 (gene_id, PR #24) removed `hgnc=ti.gene_symbol` from `load-txinfo`, so new transcripts get `gene_id` but no `transcript.hgnc`. uta_20241220 was the first release built that way: its 251 transcripts added on 2024-12-20 have no `hgnc`. In uta_20261214 the number is 5,769 (251 + 5,518 new).
 
 * Views built on `gene` are fine: `tx_exon_aln_v`, `tx_exon_set_summary_dv` and `tx_def_summary_v` read `gene.symbol AS hgnc` (for example `NM_001407761.1` → `EFNA4-EFNA3`).
@@ -67,7 +69,15 @@ To plan:
 
 Idea: set `hgnc=ti.gene_symbol` again in `load-txinfo`, and backfill in the release (`update transcript t set hgnc = g.symbol from gene g where t.gene_id = g.gene_id and coalesce(t.hgnc, '') = ''`). This is a candidate to fix before publishing uta_20261214, not after.
 
-# 4. Smaller items found during this build
+# 4. Stable gene identifiers: HGNC ID (proposal)
+
+Gene symbols change over time; HGNC IDs and NCBI Gene IDs don't. UTA stores the NCBI Gene ID as `gene.gene_id` (primary key) and `transcript.gene_id`. The HGNC ID is only inside the free-text `gene.xrefs` (`HGNC:HGNC:1100` for BRCA1). hgvs uses neither; it looks transcripts up by `transcript.hgnc` symbol.
+
+Measured on uta_20261214: 45,701 genes have exactly one HGNC ID. 158,380 of 161,604 NM/NR transcripts (98%) reach one through `gene_id`; the rest belong to genes without an HGNC name (mostly `LOC…`). Six HGNC IDs sit on two Gene IDs each, where NCBI replaced a Gene ID and UTA kept the old row (for example `GLYATL1-AS1`: 283194 and 137805481).
+
+Proposal: a `gene.hgnc_id` column (Alembic migration with index and backfill from `xrefs`, set in `load-geneinfo`), and a new hgvs method `get_tx_for_hgnc_id("HGNC:1100")` that joins `transcript` to `gene`.
+
+# 5. Smaller items found during this build
 
 * `create-new-schema.sh` runs `psql` without `ON_ERROR_STOP`, so SQL errors while copying the source schema are ignored. See [known issues](/operations/known-issues.md).
 * `uta-extract` step logs are empty because of the `2>&1` placement. See [known issues](/operations/known-issues.md).

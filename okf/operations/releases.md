@@ -93,7 +93,8 @@ Progress:
   * `uta-diff` against uta_20241220: transcript +5,518, exon_set +18,168 / −54, exon +202,756, exon_aln +139,315, gene +935, seq +4,821, seq_anno +4,855, associated_accessions +3,489.
   * Dump `uta_20261214.pgd.gz`: 370,092,631 bytes. `gzip -t` passes, and the dump has the four REFRESH statements and the PUBLIC grants. `meta.updated on` is 2026-12-14T12:35:44. The baseline dump is in `artifacts.baseline`.
   * Found: `transcript.hgnc` is empty for all transcripts added since uta_20241220 (5,769). hgvs `get_tx_for_gene` misses them. See [follow-ups](/operations/follow-ups.md).
-* Next: decide whether to fix `transcript.hgnc` before publishing, then publish.
+* 2026-12-14: `transcript.hgnc` fixed (user: must have). `load-txinfo` sets it again. In uta_20261214, 5,769 rows were backfilled from `gene.symbol`, and `meta.updated on` was set. hgvs's `tx_for_gene` query now finds the new transcripts (for example `EFNA4-EFNA3` → `NM_001407761.1` on GRCh37, GRCh38 and T2T). New dump: 370,038,739 bytes, `gzip -t` passes, with the REFRESH statements and grants. The previous dump is kept as `.before-hgnc-fix`.
+* Next: decide whether a `gene.hgnc_id` column goes into this release (see [follow-ups](/operations/follow-ups.md)), then publish.
 
 ## Translation exceptions in uta_20261214
 
