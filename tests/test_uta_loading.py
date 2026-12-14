@@ -343,6 +343,40 @@ class TestUtaLoading(unittest.TestCase):
         transcript = self.session.query(usam.Transcript).filter(usam.Transcript.ac == 'NM_080430.4').one()
         self.assertEqual(transcript.hgnc, 'SELENOM')
 
+    def test_hgnc_id_from_xrefs(self):
+        self.assertEqual(ul._hgnc_id_from_xrefs(['MIM:113705', 'HGNC:HGNC:1100', 'AllianceGenome:HGNC:1100']), 'HGNC:1100')
+        self.assertIsNone(ul._hgnc_id_from_xrefs(['AllianceGenome:HGNC:1100']))
+        self.assertIsNone(ul._hgnc_id_from_xrefs(['-']))
+        self.assertIsNone(ul._hgnc_id_from_xrefs([]))
+
+    def test_load_geneinfo_sets_hgnc_id(self):
+        """load-geneinfo stores the HGNC ID from xrefs; genes without one get None."""
+        import gzip
+        import uta.formats.geneinfo as ufgi
+
+        with NamedTemporaryFile(suffix='.gz', delete=False) as tmp:
+            pass
+        with gzip.open(tmp.name, 'wt') as f:
+            w = ufgi.GeneInfoWriter(f)
+            w.write(ufgi.GeneInfo(
+                gene_id='672', gene_symbol='BRCA1', tax_id='9606', hgnc='BRCA1', maploc='17q21.31',
+                aliases=['RNF53'], type='protein-coding', summary='', descr='BRCA1 DNA repair associated',
+                xrefs=['MIM:113705', 'HGNC:HGNC:1100', 'Ensembl:ENSG00000012048', 'AllianceGenome:HGNC:1100'],
+            ))
+            w.write(ufgi.GeneInfo(
+                gene_id='124908342', gene_symbol='LOC124908342', tax_id='9606', hgnc='-', maploc='',
+                aliases=['-'], type='ncRNA', summary='', descr='uncharacterized LOC124908342', xrefs=['-'],
+            ))
+        cf = configparser.ConfigParser()
+        cf.add_section('uta')
+        cf.set('uta', 'admin_role', 'uta_admin')
+
+        ul.load_geneinfo(self.session, {'FILE': tmp.name}, cf)
+
+        genes = {g.gene_id: g for g in self.session.query(usam.Gene).all()}
+        self.assertEqual(genes['672'].hgnc_id, 'HGNC:1100')
+        self.assertIsNone(genes['124908342'].hgnc_id)
+
     def test_load_exonset_with_exon_structure_mismatch(self):
         """
         Loading the test file tests/data/exonsets-mm-exons.gz should not raise an exception, exon alignments without

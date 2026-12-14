@@ -518,6 +518,14 @@ def load_exonset(session, opts, cf):
     session.commit()
 
 
+def _hgnc_id_from_xrefs(xrefs):
+    """Return the HGNC ID ("HGNC:1100") from NCBI gene_info dbXrefs ("HGNC:HGNC:1100"), or None."""
+    for xref in xrefs or []:
+        if xref.startswith("HGNC:HGNC:"):
+            return xref[len("HGNC:"):]
+    return None
+
+
 def load_geneinfo(session, opts, cf):
     session.execute(text("set role {admin_role};".format(
         admin_role=cf.get("uta", "admin_role"))))
@@ -532,6 +540,7 @@ def load_geneinfo(session, opts, cf):
                 gene_id=gi.gene_id,
                 hgnc=gi.hgnc,
                 symbol=gi.gene_symbol,
+                hgnc_id=_hgnc_id_from_xrefs(gi.xrefs),
                 maploc=gi.maploc,
                 descr=gi.descr,
                 summary=gi.summary,

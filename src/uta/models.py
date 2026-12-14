@@ -18,7 +18,7 @@ from sqlalchemy.dialects import postgresql
 # schema name support
 # also see etc/uta.conf
 
-schema_version = "1.2"
+schema_version = "1.3"
 use_schema = strtobool(os.environ.get('UTA_USE_SCHEMA', 'true'))
 if use_schema:
     schema_name = "uta"
@@ -103,6 +103,8 @@ class Gene(Base):
     gene_id = sa.Column(sa.Text, primary_key=True)
     hgnc = sa.Column(sa.Text, nullable=False, index=True)
     symbol = sa.Column(sa.Text, nullable=False, index=True)
+    # stable HGNC identifier, e.g. "HGNC:1100" for BRCA1; from the NCBI gene_info dbXrefs
+    hgnc_id = sa.Column(sa.Text, index=True)
     maploc = sa.Column(sa.Text)
     descr = sa.Column(sa.Text)
     summary = sa.Column(sa.Text)
