@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-12-14
+* **Update**: NCBI retired rsync. Rewrote `ncbi-download` to use HTTPS, and updated [ncbi-download](/workflow/ncbi-download.md), [known issues](/operations/known-issues.md), the [run checklist](/workflow/run-checklist.md), the [build record](/operations/releases.md), [NCBI sources](/data/ncbi-sources.md) and the [historical backfill](/one-time/refseq-historical-backfill.md).
 * **Update**: uta_20261214 step 1 (`seqrepo-pull`) done. Recorded the snapshot stats in the [build record](/operations/releases.md), and added verification steps to [seqrepo-pull](/workflow/seqrepo-pull.md).
 * **Creation**: Added the [run checklist](/workflow/run-checklist.md) and started the uta_20261214 [build record](/operations/releases.md).
 * **Update**: `uta-load` now runs `grant-permissions`. Updated [uta-load](/workflow/uta-load.md) and [known issues](/operations/known-issues.md#matviews-and-grants).

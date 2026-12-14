@@ -4,7 +4,7 @@ title: RefSeq historical backfill
 description: Downloads NCBI's GRCh38 RS_2023_03 historical known-RefSeq GBFF and alignments and extracts txinfo and exonsets for older transcript versions.
 resource: https://github.com/invitae/uta/blob/main/misc/refseq-historical-backfill/uta-extract-historical
 tags: [one-time, backfill, refseq, transl_except]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T23:36:48Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T03:00:00Z }
 sources:
   - id: script
     resource: https://github.com/invitae/uta/blob/main/misc/refseq-historical-backfill/uta-extract-historical
@@ -28,7 +28,7 @@ docker compose -f docker-compose.yml -f misc/refseq-historical-backfill/docker-c
 
 Under `refseq/H_sapiens/historical/GRCh38/GCF_000001405.40-RS_2023_03_historical/`:[^script]
 
-1. rsync `GCF_000001405.40-RS_2023_03_knownrefseq_rna.gbff.gz` and `..._knownrefseq_alns.gff.gz`.
+1. Download `GCF_000001405.40-RS_2023_03_knownrefseq_rna.gbff.gz` and `..._knownrefseq_alns.gff.gz` with `sbin/ncbi-download` (over HTTPS, since NCBI retired rsync; rebuild the image first, because this service doesn't mount the repo).
 2. `misc/refseq-historical-backfill/ncbi_extract_gbff.py` → `txinfo.gz` and related intermediate files.
 3. `sbin/ncbi_parse_genomic_gff.py` on the alignments GFF → `unfiltered_exonsets.gz`.
 4. `sbin/filter_exonset_transcripts.py` → `exonsets.gz`.

@@ -1,10 +1,10 @@
 ---
 type: Workflow Step
 title: ncbi-download
-description: Rsyncs every path listed in etc/ncbi-files.txt from the NCBI FTP rsync server into UTA_ETL_NCBI_DIR.
+description: Downloads every path listed in etc/ncbi-files.txt from ftp.ncbi.nlm.nih.gov over HTTPS into UTA_ETL_NCBI_DIR (rsync was retired by NCBI).
 resource: https://github.com/invitae/uta/blob/main/sbin/ncbi-download
 tags: [workflow, ncbi, download]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T23:36:48Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T03:00:00Z }
 sources:
   - id: script
     resource: https://github.com/invitae/uta/blob/main/sbin/ncbi-download
@@ -12,13 +12,27 @@ sources:
   - id: files
     resource: https://github.com/invitae/uta/blob/main/etc/ncbi-files.txt
     title: etc/ncbi-files.txt
+  - id: ncbi-rsync
+    resource: https://ncbiinsights.ncbi.nlm.nih.gov/2026/03/25/retire-rsync-support-ftp-downloads/
+    title: NCBI Will Retire rsync Support for FTP Downloads on June 1, 2026
+    author: team:ncbi-insights
 ---
 
 # What it does
 
-Reads `etc/ncbi-files.txt`, skipping comments and blank lines. Each line is a path on `ftp.ncbi.nlm.nih.gov`. The first path segment is the rsync module (`gene`, `refseq`, `genomes`). Each file is pulled with `rsync -DHPRprtv` into `<download_dir>/<module>/...`, so the local layout mirrors NCBI's.[^script]
+Reads `etc/ncbi-files.txt`, skipping comments and blank lines. Each line is a path on `ftp.ncbi.nlm.nih.gov`. Since 2026-12-14 it downloads over **HTTPS** with the Python standard library:[^script]
 
-Glob lines such as `refseq/H_sapiens/mRNA_Prot/human.*.rna.gbff.gz` are expanded by rsync on the server.
+* A glob in the last path component, such as `refseq/H_sapiens/mRNA_Prot/human.*.rna.gbff.gz`, is matched against the HTTPS directory listing.
+* Each file goes to `<download_dir>/<path>`, the same layout the old rsync version produced, so [uta-extract](/workflow/uta-extract.md) is unchanged.
+* Files already present with the size NCBI reports are skipped, so an interrupted run can be restarted.
+* Files are checked against the directory's `md5checksums.txt` where there is one. Genome assembly directories have one; `mRNA_Prot` does not.
+* `--dry-run` lists the expanded file set without downloading. For the 2026-12 config that was 56 files, including 15 `human.N` sets.
+
+The compose service mounts the repo at `/opt/repos/uta`, so changes to this script take effect without rebuilding the image.
+
+# Why not rsync
+
+NCBI retired rsync for its FTP site on 2026-06-01. Connections to port 873 are refused, while FTP and HTTPS still work.[^ncbi-rsync] The original script (`rsync -DHPRprtv ftp.ncbi.nlm.nih.gov::<path>`) fails with "Connection refused". `dl.biocommons.org` still serves rsync, so [seqrepo-pull](/workflow/seqrepo-pull.md) is unaffected.
 
 # What it fetches
 
@@ -26,7 +40,7 @@ See [NCBI sources](/data/ncbi-sources.md).[^files]
 
 # Notes
 
-NCBI updates these files in place. A re-run picks up whatever is current, so record the download date with the release (see [releases](/operations/releases.md)).
+NCBI updates these files in place. A fresh download directory gets whatever is current, so record the download date with the release (see [releases](/operations/releases.md)).
 
 [^script]: sbin/ncbi-download
 [^files]: etc/ncbi-files.txt

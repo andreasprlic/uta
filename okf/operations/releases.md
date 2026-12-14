@@ -36,7 +36,8 @@ Progress:
 
 * 2026-12-14: setup done. The first `docker build` failed on `pkg_resources` (fixed by pinning setuptools <82). `grant-permissions` added to `uta-load`. The image was rebuilt and smoke-tested.
 * 2026-12-14: step 1 `seqrepo-pull` finished without errors. Verified `master` with `show-status`, opened it writable, and fetched `NM_000059.4` and `NC_000001.11`. The volume uses 15 GB including the hard-linked snapshot.
-* Next: step 2A, `ncbi-download`.
+* 2026-12-14: `ncbi-download` could not run, because NCBI retired rsync on 2026-06-01. Rewrote it to use HTTPS. Tested with a dry run (56 files: 15 `human.N` RNA/protein sets plus 3 assemblies) and a real download of the assembly reports (md5 ok). GRCh38.p14 is still the newest GRCh38 patch.
+* Next: step 2A, `ncbi-download` (HTTPS).
 
 # Dumps seen locally
 

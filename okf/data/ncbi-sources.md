@@ -27,7 +27,7 @@ sources:
 | `genomes/.../<assembly>/<assembly>_genomic.fna.gz` | `seqrepo-load` | genome sequences for alignment |
 | `genomes/.../<assembly>/<assembly>_assembly_report.txt` | reference only | |
 
-Paths are relative to `ftp.ncbi.nlm.nih.gov`. Genome paths sit under `genomes/refseq/vertebrate_mammalian/Homo_sapiens/all_assembly_versions/`.[^files]
+Paths are relative to `https://ftp.ncbi.nlm.nih.gov/`. rsync is no longer offered, as of 2026-06-01. Genome paths sit under `genomes/refseq/vertebrate_mammalian/Homo_sapiens/all_assembly_versions/`.[^files]
 
 # Assemblies
 

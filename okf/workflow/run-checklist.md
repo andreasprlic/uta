@@ -4,7 +4,7 @@ title: Run checklist for a regular update from the latest release
 description: Tested sequence for a nuclear-only (2A) update on top of the newest UTA release, with pre-flight checks and macOS/Rancher Desktop notes.
 tags: [workflow, playbook, checklist, macos]
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:15:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T03:00:00Z }
 sources:
   - id: readme
     resource: https://github.com/invitae/uta/blob/main/README.md#uta-update-procedure
@@ -46,7 +46,7 @@ docker volume rm uta_seqrepo-volume     # if a stale container blocks it: docker
 docker compose run seqrepo-pull         # note the snapshot it picks
 
 # 2A
-docker compose run ncbi-download
+docker compose run ncbi-download          # HTTPS; restartable; preview with: docker compose run ncbi-download sbin/ncbi-download --dry-run etc/ncbi-files.txt /ncbi-dir
 docker compose run uta-extract
 docker compose run uta-check-transcripts   # optional QA
 docker compose run seqrepo-load
@@ -66,6 +66,7 @@ docker compose run uta-load
 |---------|-------|-----|
 | `docker build` fails in `pip install -e .` with `No module named 'pkg_resources'` | setuptools 82 removed `pkg_resources`; `setuptools_scm==1.11.1`, `uta` and `yoyo` import it | pin `setuptools<82` (commit 02f519c) |
 | Published schema not readable by `anonymous` | `uta-load` never re-granted after migrations | `grant-permissions` step (commit 91905d3) |
+| `ncbi-download` fails: `failed to connect to ftp.ncbi.nlm.nih.gov ... Connection refused` | NCBI retired rsync on 2026-06-01 | HTTPS downloader (commit c6be60b) |
 | 2C can't reach SeqRepo | splign-manual service lacked `seqrepo-volume` | mount added (commit 3312e99) |
 
 # macOS / Rancher Desktop

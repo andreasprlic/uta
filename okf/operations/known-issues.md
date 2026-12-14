@@ -4,7 +4,7 @@ title: Known issues and open questions
 description: Pitfalls found while reading the pipeline code, with suggested handling; none confirmed by a maintainer yet.
 tags: [issues, troubleshooting, qa]
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:00:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T03:00:00Z }
 sources:
   - id: readme
     resource: https://github.com/invitae/uta/blob/main/README.md
@@ -48,6 +48,10 @@ The 2C compose file (`misc/splign-manual/docker-compose-splign-manual.yml`) also
 
 * Have each extract write to its own work subdirectory (`work/nuclear`, `work/mito`), the way splign-manual already uses `work/splign-manual`.
 * Have `uta-splign-manual` clone from `source_uta_v` and rename and dump at the end, matching `uta-load`.
+
+# NCBI retired rsync (fixed 2026-12-14)
+
+From 2026-06-01, `ftp.ncbi.nlm.nih.gov` refuses rsync. `sbin/ncbi-download` and the historical backfill's downloader both used it. `ncbi-download` now uses HTTPS: see [ncbi-download](/workflow/ncbi-download.md#why-not-rsync). Port 873 to `dl.biocommons.org` still works, so `seqrepo-pull` is unaffected.
 
 # Matviews and grants
 
