@@ -81,6 +81,7 @@ docker compose -f docker-compose.yml -f misc/existing-db/docker-compose-existing
 * "Host" networking means the Linux VM. Containers on host networking can't reach a UTA container that publishes its port to the Mac, so the pipeline needs its own `uta` service.
 * `biocommons/uta` is linux/amd64 and runs emulated on Apple Silicon, so loading and `align-exons` are slow. `uta-update` builds natively on arm64.
 * Bind mounts from `/usr/local/share/seqrepo` work, but keep the pipeline's writable SeqRepo in the docker volume. SQLite writes across the VM file share are slow and risky.
+* If Kubernetes is enabled, the kubelet deletes images no container is using once the VM disk passes 85% (rechecked every 5 minutes). `uta-update` then vanishes between steps and `docker compose run` fails with "pull access denied for uta-update". Keep the VM disk below 85% (`docker system df`; the build needs about 10 GB free for `uta-load`), or disable Kubernetes. Rebuild the image right before a step if it is gone.
 * The `uta --version` inside the image is `0.0.0` (`.git` is not copied in), so the release's `meta` says `uta version 0.0.0`.
 
 [^readme]: README, UTA update procedure
