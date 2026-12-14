@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-12-14
+* **Update**: Two parser fixes. Documented them in [uta-extract](/workflow/uta-extract.md), [intermediate files](/data/intermediate-files.md), [follow-ups](/operations/follow-ups.md) and the [build record](/operations/releases.md).
 * **Update**: Baseline candidate uta_20261214 complete. The [build record](/operations/releases.md) has the `uta-diff` results, the matview refresh and second dump, the MANE cross-check of changed exon structures, and the new translation exceptions.
 * **Creation**: Added [follow-ups](/operations/follow-ups.md) for problems left until after the release: exon structure mismatches (including exons doubled across GFFs) and GenBank records without exon features.
 * **Update**: A matview refresh failed on the 64 MB `/dev/shm`. Added `shm_size` and a `refresh-matviews` step, and recorded both in [known issues](/operations/known-issues.md), the [run checklist](/workflow/run-checklist.md) and the [build record](/operations/releases.md).

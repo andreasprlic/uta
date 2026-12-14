@@ -39,7 +39,7 @@ All are gzipped TSV with a header row. Readers reject a file whose header doesn'
 
 # txinfo
 
-`txinfo.gz` → `transcript`, `exon_set` (transcript-coordinate exons), `translation_exception`. Written by `ncbi-parse-gbff`.
+`txinfo.gz` → `transcript`, `exon_set` (transcript-coordinate exons), `translation_exception`. Written by `ncbi-parse-gbff` as `txinfo.gbff.gz`, then completed by `ncbi_fill_txinfo_exons.py`, which fills empty `exons_se_i` from the GRCh38 GFF (see [uta-extract](/workflow/uta-extract.md)).
 
 | Column | Notes |
 |--------|-------|

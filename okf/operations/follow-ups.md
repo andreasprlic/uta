@@ -26,6 +26,8 @@ The user decided on 2026-12-14 to finish the update first and plan these fixes a
 
 # 1. Exon structure mismatches in load-exonset
 
+**Status 2026-12-14:** the doubling across GFFs is fixed in `ncbi_parse_genomic_gff.py` (648 pairs). Simulated on RefSeq 238 files, mismatches drop from 3,749 to 3,214 (`NW_` 1,761 → 1,221). The remaining ~3,200 still need classifying.
+
 `load-exonset` compares the number of exons in each genome alignment with the transcript's own exon structure (`alt_aln_method = 'transcript'`) and skips the alignment if they differ. uta_20261214 logged **3,797 mismatches for 2,817 distinct transcripts**. Most are on GRCh37 patch and alternate-locus contigs (`NW_` 1,771, `NT_` 893), with 682 on T2T and 451 on primary chromosomes (375 GRCh37, 76 GRCh38). In 2,244 cases the transcript has more exons than the alignment; in 1,553 it has fewer.[^load-exonsets-log]
 
 Known cause for part of it (about 600 cases, where the alignment has exactly twice the exons): GRCh37 patch contigs such as `NW_003871093.1` are annotated in both the GRCh37 and the GRCh38 GFF. `ncbi_parse_genomic_gff.py` reads all GFFs and joins exons for the same transcript and contig, so each exon appears twice (`NM_001257309.1` on `NW_003871093.1`: `4258,5284;4258,5284`). The same doubling caused the 3 `n_errors` (unique violation on `end_i_must_be_unique_in_exon_set`).[^genomic-gff]
@@ -44,6 +46,8 @@ To plan:
   Classify the mismatches first: exons doubled by the parser (bug, about 600) and representation differences (an indel shown as a tiny intron, or an exon split at a gap) should load as complete alignments once fixed. Only genuinely partial alignments, such as a patch contig that ends partway through the gene, need the partial path. The 849 records without exon features (item 2) are not partial: their genome alignments are complete.
 
 # 2. GenBank records without exon features
+
+**Status 2026-12-14:** fixed by the new step `sbin/ncbi_fill_txinfo_exons.py` (see [uta-extract](/workflow/uta-extract.md)). 789 of 849 are filled; 60 remain (56 with no GRCh38 `NC_` placement). Simulated: exon sets skipped for missing transcript exons drop from 2,174 to 55. Deriving from `cDNA_match` alone was tried first and covers only 175 transcripts, because NCBI writes `cDNA_match` only for alignments with indels.
 
 `load-txinfo` skipped **849 transcripts (61 NM, 788 NR)** with "no exons?!". 818 of them are new in this release. Their GenBank records have no `exon` features (for example `NR_199598.1`, GRIK1-AS3, dated 06-MAY-2025, has only `source`, `gene` and `ncRNA`). UTA takes a transcript's exon structure only from `exon` features, so these transcripts and their 2,174 genome alignments are missing.[^load-txinfo-log][^seqrecord]
 

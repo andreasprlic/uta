@@ -72,7 +72,8 @@ Progress:
 * **Changed exon structures vs. MANE (MANE GRCh38 v1.5).** The 51 changed exon sets belong to 19 transcripts. One is MANE Select: `NM_001415000.1` (LOC128125817, an 81 nt transcript whose CDS covers its whole length). NCBI fixed its exon structure from one exon `0,68`, which ended before the CDS end at 81, to `0,68;68,81` without changing the version. Five are non-MANE MSH2 transcripts (`NM_001406635.1`, `NM_001406636.1`, `NM_001406640.1`, `NM_001406642.1`, `NR_176242.1`); MSH2's MANE Select `NM_000251.3` is unchanged. The rest: `NM_000913.6` (OPRL1, alt-locus alignment only), 10 LOC105376944 and 2 LOC105372669 non-coding transcripts. To repeat the check, look for exon sets whose method contains `/` and that are new since the previous release.
 * **translation_exception:** 299 → 302 rows. New: `NM_001436107.1` 166–169 Met (FNDC5, non-AUG start), `NM_001441699.1` 115–118 Met (RESP18, non-AUG start), `NM_001446757.1` 649–651 TERM (TMEM247, stop completed by poly(A)). The other 88 transcripts with `transl_except` in txinfo were already loaded with the same exceptions.
 
-* Next: fix the [follow-ups](/operations/follow-ups.md) on the branch and rebuild for comparison.
+* 2026-12-14: parser fixes on the branch. (1) `ncbi_parse_genomic_gff.py` takes each transcript/sequence pair from the first GFF only (648 doubled pairs). (2) New step `ncbi_fill_txinfo_exons.py` fills 789 of the 849 empty exon structures from the GRCh38 GFF. Offline simulation of load-exonset's exon count check on RefSeq 238 files: loadable exon sets 294,549 → 297,203, skipped for missing transcript exons 2,174 → 55, mismatches 3,749 → 3,214.
+* Next: rebuild the image, rerun `uta-extract` and `uta-load`, and compare with the baseline.
 
 ## Translation exceptions in uta_20261214
 
