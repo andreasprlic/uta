@@ -36,6 +36,12 @@ To plan:
 * Classify the other ~3,200: fewer alignment exons than transcript exons (small introns or indels merged, partial alignments on patch contigs) versus more (split alignments). Decide which can be loaded, for example as a different `alt_aln_method`.
 * Compare with uta_20241220 to see whether these transcripts had exon sets on those contigs before, so it's clear whether the release lost anything.
 * Make `load-exonset` log one line per skipped alignment instead of a full traceback.
+* Idea (user, 2026-12-14): load partial alignments instead of skipping them, as long as the missing exons can be identified afterwards. Conditions for doing it safely:
+  1. Pair exons by coordinates, not by order. `tx_alt_exon_pairs_v` pairs transcript and genome exons by `ord`, and hgvs builds its coordinate mapper from those pairs, so loading 14 genome exons against a 17-exon transcript as-is would pair them wrongly and shift every mapped variant without any error. Use the transcript coordinates in the `cDNA_match` `Target` attribute to find which transcript exon each genome exon belongs to, and give it that exon's `ord`.
+  2. Store them under a separate `alt_aln_method` (for example `splign-partial`), so clients that ask for `splign` never get an incomplete alignment.
+  3. Missing exons are then gaps in `ord` (transcript exon count minus alignment exon count). A report query or view lists every partial alignment and the exons it covers.
+
+  Classify the mismatches first: exons doubled by the parser (bug, about 600) and representation differences (an indel shown as a tiny intron, or an exon split at a gap) should load as complete alignments once fixed. Only genuinely partial alignments, such as a patch contig that ends partway through the gene, need the partial path. The 849 records without exon features (item 2) are not partial: their genome alignments are complete.
 
 # 2. GenBank records without exon features
 

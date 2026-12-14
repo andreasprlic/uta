@@ -61,7 +61,9 @@ Progress:
 * 2026-12-14: schema copy done (04:30). `tx_exon_aln_mv` refreshed; only `tx_def_summary_mv` is unpopulated. The working schema `uta` has 329,090 transcripts (same as the source). `alembic upgrade head` had nothing to apply (head `77076df4224c`). `update-meta-data`: schema version 1.2 already current. `exonset-to-seqinfo` started.
 * 2026-12-14: `load-txinfo` (389 s): 4,733 new, 90,030 unchanged, 0 cds changed, 14 exons changed. It skipped 849 transcripts (61 NM, 788 NR) whose GenBank records have no `exon` features.
 * 2026-12-14: `load-exonset` (1,169 s): 10,461 new, 284,024 unchanged, 37 deprecated, 5,947 skipped, 3 errors. Skipped: 2,150 alignments of the 849 transcripts above, plus 3,797 exon structure mismatches. The 3 errors are unique violations caused by exons doubled across the GRCh37 and GRCh38 GFFs. Both problems are planned for after the release in [follow-ups](/operations/follow-ups.md).
-* Next: wait for `uta-load`, then refresh matviews and re-dump.
+* 2026-12-14: `load-seqinfo` (208 s): 96,265 sequences, about 4,860 annotations created. `align-exons` (748 s): 131,983 exon pairs aligned at about 200/s. The only warning was `NW_001839676.1: Not in sequence sources`, which comes from one legacy exon set (`NM_001187.1`, `splign`) carried over from uta_20241220 on a contig that isn't in SeqRepo. `grant-permissions` granted PUBLIC SELECT on every table, view and matview.
+* Decision (user, 2026-12-14): let this run finish as a baseline candidate, then fix the [follow-ups](/operations/follow-ups.md) on the branch and rebuild (`uta-extract` + `uta-load`, about 3 hours) for comparison.
+* Next: `uta-diff` output, then refresh matviews and re-dump.
 
 ## Translation exceptions in uta_20261214
 
