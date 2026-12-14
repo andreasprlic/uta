@@ -84,7 +84,7 @@ package-data = {"sample" = ["*.dat"]}
 
 [build-system]
 requires = [
-  "setuptools>=43.0.0",
+  "setuptools>=43.0.0,<82",  # 82 removed pkg_resources, needed by setuptools_scm 1.x and uta
   "setuptools_scm==1.11.1",
   "wheel"
 ]

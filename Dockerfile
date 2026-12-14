@@ -11,7 +11,8 @@ RUN apt-get update && apt-get install -y $dependencies && apt-get clean
 # install pysam, copy code, and run pip install
 RUN ln -s /usr/bin/python3 /usr/bin/python
 RUN python -m pip install --upgrade pip
-RUN pip install --upgrade setuptools
+# setuptools 82 removed pkg_resources, which uta, setuptools_scm 1.x and yoyo (via seqrepo) import
+RUN pip install --upgrade "setuptools<82"
 RUN pip install pysam
 
 WORKDIR /opt/repos/uta/
