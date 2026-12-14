@@ -4,7 +4,7 @@ title: UTA releases
 description: Release names referenced in the repo and dumps present in the local work directory.
 tags: [releases, history]
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T00:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:15:00Z }
 stale_after: 2027-06-13T00:00:00Z
 sources:
   - id: readme
@@ -19,6 +19,23 @@ sources:
 
 * `uta_20210129b`: last public biocommons release before this project, schema `1.1`. It is the default source in the README and the hard-coded source of the [gene_id backfill](/one-time/gene-id-backfill.md).[^readme]
 * `uta_20240512`: example destination name in the README.
+
+# uta_20261214 (in progress)
+
+| Field | Value |
+|-------|-------|
+| Base release | `uta_20241220` (`biocommons/uta:uta_20241220`, schema_version 1.2) |
+| Passes | 2A only (mito and splign-manual carried over from the base) |
+| SeqRepo snapshot | `2024-12-20`, the latest remote instance as of 2026-12-14 |
+| NCBI download date | pending |
+| Repo commit | branch `okf-knowledge-base-and-pass-chaining` at 91905d3 or later |
+| Work dirs | `ncbi-data/2026-12`, `output/2026-12/{artifacts,logs}` |
+| uta-diff | pending |
+
+Progress:
+
+* 2026-12-14: setup done. The first `docker build` failed on `pkg_resources` (fixed by pinning setuptools <82). `grant-permissions` added to `uta-load`. The image was rebuilt and smoke-tested.
+* Next: step 1, `seqrepo-pull`.
 
 # Dumps seen locally
 

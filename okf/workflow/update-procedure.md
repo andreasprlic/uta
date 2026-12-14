@@ -13,6 +13,8 @@ sources:
     title: docker-compose.yml
 ---
 
+For a regular update from the latest release, follow the [run checklist](/workflow/run-checklist.md).
+
 # Prerequisites
 
 Docker, about 13 GB free for SeqRepo plus room for NCBI downloads, and network access to `dl.biocommons.org` and `ftp.ncbi.nlm.nih.gov` (rsync). All services use `network_mode: host`.[^compose]
