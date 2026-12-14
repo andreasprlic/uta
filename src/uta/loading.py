@@ -896,6 +896,7 @@ def load_txinfo(session, opts, cf):
                 ac=ti.ac,
                 origin=ori,
                 gene_id=ti.gene_id,
+                hgnc=ti.gene_symbol or None,
                 cds_start_i=cds_start_i,
                 cds_end_i=cds_end_i,
                 cds_md5=cds_md5,
@@ -913,6 +914,11 @@ def load_txinfo(session, opts, cf):
 
         if u_tx.gene_id != ti.gene_id:
             logger.warning("{ti.ac}: GeneID changed from {u_tx.gene_id} to {ti.gene_id}".format(u_tx=u_tx, ti=ti))
+
+        # transcript.hgnc is read directly by hgvs (get_tx_for_gene, get_tx_info). IPVC-2264 stopped
+        # setting it, so transcripts loaded by uta_20241220 have none; fill it where it is empty.
+        if not u_tx.hgnc and ti.gene_symbol:
+            u_tx.hgnc = ti.gene_symbol
 
         # state: transcript now exists, either existing or freshly-created
 

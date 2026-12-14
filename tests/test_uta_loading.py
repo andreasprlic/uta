@@ -268,6 +268,7 @@ class TestUtaLoading(unittest.TestCase):
             {
                 'ac': transcript.ac,
                 'gene_id': transcript.gene_id,
+                'hgnc': transcript.hgnc,
                 'cds_start_i': transcript.cds_start_i,
                 'cds_end_i': transcript.cds_end_i,
                 'codon_table': transcript.codon_table,
@@ -275,6 +276,7 @@ class TestUtaLoading(unittest.TestCase):
             {
                 'ac': 'NM_080430.4',
                 'gene_id': '140606',
+                'hgnc': 'SELENOM',
                 'cds_start_i': 63,
                 'cds_end_i': 501,
                 'codon_table': '1',
@@ -318,6 +320,28 @@ class TestUtaLoading(unittest.TestCase):
                 'amino_acid': 'Sec',
             },
         )
+
+    def test_load_txinfo_fills_empty_hgnc_of_existing_transcript(self):
+        """
+        Transcripts loaded without hgnc (as by uta_20241220) get it from gene_symbol when txinfo is loaded again.
+        hgvs reads transcript.hgnc directly.
+        """
+        self.session.add(usam.Origin(name='NCBI', url='http://bogus.com/ncbi', url_ac_fmt='http://bogus.com/ncbi/{ac}'))
+        self.session.add(usam.Gene(gene_id='140606', hgnc='SELENOM', symbol='SELENOM'))
+        self.session.add(usam.Gene(gene_id='4514', hgnc='MT-CO3', symbol='MT-CO3'))
+        self.session.commit()
+        cf = configparser.ConfigParser()
+        cf.add_section('uta')
+        cf.set('uta', 'admin_role', 'uta_admin')
+
+        with patch('uta.loading._get_seqfetcher', return_value=Mock(fetch=Mock(return_value='FAKESEQUENCE'))):
+            ul.load_txinfo(self.session, {'FILE': 'tests/data/txinfo.gz'}, cf)
+            self.session.query(usam.Transcript).filter(usam.Transcript.ac == 'NM_080430.4').one().hgnc = None
+            self.session.commit()
+            ul.load_txinfo(self.session, {'FILE': 'tests/data/txinfo.gz'}, cf)
+
+        transcript = self.session.query(usam.Transcript).filter(usam.Transcript.ac == 'NM_080430.4').one()
+        self.assertEqual(transcript.hgnc, 'SELENOM')
 
     def test_load_exonset_with_exon_structure_mismatch(self):
         """
