@@ -40,6 +40,7 @@ Progress:
 * 2026-12-14: `ncbi-download` started over HTTPS: 56 files at about 18 MB/s. `gene2refseq.gz` alone is 2.45 GB, since it covers all species.
 * 2026-12-14: `ncbi-download` complete: 56 files, 10 GB, every file passed its size check and its md5 or gzip check. `gene2refseq.gz` took 156 s.
 * 2026-12-14: `uta-extract` started. `geneinfo.gz`: 194,230 human genes, none with an empty `hgnc`.
+* 2026-12-14: `assocacs.gz`: 277,172 rows (NM 74,830 / XM 126,668 / NR 25,088 / XR 50,573), of which 197,697 link to a protein. Non-coding rows have `pro_ac` `-`. 13 mitochondrial proteins (YP_) have `tx_ac` `-`, because mito genes have no RNA accession; they are covered by the mito pass.
 * Next: wait for `uta-extract` to finish.
 
 # Dumps seen locally
