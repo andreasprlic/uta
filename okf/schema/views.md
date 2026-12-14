@@ -3,7 +3,7 @@ type: PostgreSQL Schema
 title: UTA views and materialized views
 description: Views the loader and consumers such as hgvs use, and the materialized views that need an explicit refresh.
 tags: [schema, postgres, views]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T23:36:48Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:00:00Z }
 sources:
   - id: initial
     resource: https://github.com/invitae/uta/blob/main/src/alembic/versions/edadb97f6502_initial_state.py
@@ -29,9 +29,13 @@ The definitions are in the initial-state migration.[^initial]
 
 # tx_exon_aln_mv
 
-Migration `19561fe444c8` creates `tx_exon_aln_mv AS SELECT * FROM tx_exon_aln_v WITH NO DATA`, plus indexes.[^mv] It stays empty until it is refreshed.
+Migration `19561fe444c8` creates `tx_exon_aln_mv AS SELECT * FROM tx_exon_aln_v WITH NO DATA`, adds an index on `(tx_ac, alt_ac, alt_aln_method)`, then refreshes it straight away, so it is populated.[^mv] It was added in IPVC-2422. hgvs (checked 2026-12) queries the plain views `tx_exon_aln_v` and `tx_def_summary_v`, not this one.
 
-`uta refresh-matviews` refreshes, in this order: `exon_set_exons_fp_mv`, `tx_exon_set_summary_mv`, `tx_def_summary_mv`, `tx_exon_aln_mv`.[^loading] The legacy `loading/Makefile` ran `refresh-matviews` and `grant-permissions` after loading. [uta-load](/workflow/uta-load.md) does not run either. See [known issues](/operations/known-issues.md#matviews-and-grants).
+**Size.** It has about one row per `exon_aln` row, aligned sequences included. In `uta_20240915` that was about 6.9 million rows and about 435 MB of `exon_aln` text, so the view is under about 1 GB on disk with its index.
+
+**In dumps.** `pg_dump` writes no rows for a materialized view, only its definition and a `REFRESH MATERIALIZED VIEW` at the end, for views that were populated when dumped. So the view doesn't make the dump bigger; the cost moves to restore time, a large join over the exon tables. A view that was unpopulated at dump time gets no `REFRESH`, and querying it after restore fails with "has not been populated".
+
+`uta refresh-matviews` refreshes, in this order: `exon_set_exons_fp_mv`, `tx_exon_set_summary_mv`, `tx_def_summary_mv`, `tx_exon_aln_mv`.[^loading] [uta-load](/workflow/uta-load.md) doesn't run it, so the build database's views lag until restore. See [known issues](/operations/known-issues.md#matviews-and-grants).
 
 [^initial]: Alembic initial state
 [^mv]: Migration 19561fe444c8

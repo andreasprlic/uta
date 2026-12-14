@@ -1,6 +1,8 @@
 # Bundle Update Log
 
 ## 2026-12-14
+* **Update**: `uta-load` now runs `grant-permissions`. Updated [uta-load](/workflow/uta-load.md) and [known issues](/operations/known-issues.md#matviews-and-grants).
+* **Correction**: [Views](/schema/views.md) and known issues wrongly said `tx_exon_aln_mv` stays empty and can ship empty. The migration refreshes it, and dumps rebuild it with `REFRESH` on restore. Added notes on its size and that hgvs doesn't use it.
 * **Update**: The splign-manual compose service now mounts `seqrepo-volume`. Updated [splign-manual](/workflow/splign-manual.md) and [known issues](/operations/known-issues.md).
 * **Update**: Moved the bundle from `knowledge/` to `okf/`, because a global gitignore pattern ignores any directory named `knowledge`.
 * **Update**: Documented pass chaining for 2A, 2B and 2C in the [update procedure](/workflow/update-procedure.md), [mito-extract](/workflow/mito-extract.md) and [splign-manual](/workflow/splign-manual.md), matching the README change.

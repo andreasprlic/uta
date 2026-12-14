@@ -4,7 +4,7 @@ title: Known issues and open questions
 description: Pitfalls found while reading the pipeline code, with suggested handling; none confirmed by a maintainer yet.
 tags: [issues, troubleshooting, qa]
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T00:30:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:00:00Z }
 sources:
   - id: readme
     resource: https://github.com/invitae/uta/blob/main/README.md
@@ -51,12 +51,9 @@ The 2C compose file (`misc/splign-manual/docker-compose-splign-manual.yml`) also
 
 # Matviews and grants
 
-The legacy `loading/Makefile` ran `uta refresh-matviews` and `uta grant-permissions` after loading.[^makefile] `sbin/uta-load` runs neither, nor `analyze`. `tx_exon_aln_mv` is created `WITH NO DATA` (see [views](/schema/views.md)), so a dump can ship it empty, and `anonymous` may lack SELECT on new objects. Consider running these before the dump:
+**Grants (fixed 2026-12-14).** `sbin/uta-load` didn't run `uta grant-permissions`, although the legacy `loading/Makefile` did.[^makefile] Migrations drop and recreate views and add tables, which loses their grants. The 2024 build dump `uta_20240915` had no SELECT for `PUBLIC` on `tx_exon_aln_v`, `tx_def_summary_v`, `tx_alt_exon_pairs_v`, `translation_exception`, `tx_exon_aln_mv` or `tx_def_summary_mv`. hgvs reads the first two as `anonymous`. `uta-load` now runs `grant-permissions` after `align-exons`, before the rename and dump, and grants survive the rename. The `tx_exon_aln_mv` migration also grants on the wrong object (`tx_exon_set_summary_mv`); `grant-permissions` covers that too.
 
-```bash
-uta --conf=etc/global.conf --conf=etc/uta_dev@localhost.conf refresh-matviews
-uta --conf=etc/global.conf --conf=etc/uta_dev@localhost.conf grant-permissions
-```
+**Matviews (no fix needed).** `uta-load` doesn't run `refresh-matviews`, so in the build database the materialized views still show the source release's data. The dump isn't affected: `pg_dump` writes no matview rows, only a `REFRESH MATERIALIZED VIEW` for each populated view, and that rebuilds the view from the new tables on restore. The `tx_exon_aln_mv` migration refreshes the view as it creates it, so the view is always populated. Run `uta ... refresh-matviews` only if you want to query the build database directly. See [views](/schema/views.md).
 
 # Step logs miss stderr
 

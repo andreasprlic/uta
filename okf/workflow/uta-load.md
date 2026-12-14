@@ -4,7 +4,7 @@ title: uta-load
 description: Clones the previous release into a working schema, migrates it, loads the intermediate files, aligns exons, diffs and dumps the new release.
 resource: https://github.com/invitae/uta/blob/main/sbin/uta-load
 tags: [workflow, load, postgres]
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T23:36:48Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:00:00Z }
 sources:
   - id: script
     resource: https://github.com/invitae/uta/blob/main/sbin/uta-load
@@ -29,8 +29,9 @@ sources:
 4. **assoc-ac.** `sbin/assoc-acs-merge assocacs.gz` → `assoc-ac.gz`.
 5. **Load**, in order: `load-geneinfo` → `load-assoc-ac` → `load-txinfo` → `load-exonset` → `load-seqinfo`.
 6. **Align.** `uta align-exons` selects rows of `tx_alt_exon_pairs_v` with no `exon_aln_id`, aligns each transcript and genome exon pair with Needleman-Wunsch-Gotoh, and inserts the CIGAR into `exon_aln`.[^loading]
-7. **Diff.** `sbin/uta-diff <source> uta` (see below).
-8. **Publish.** Drop `dest_uta_v` if present, `ALTER SCHEMA uta RENAME TO dest_uta_v`, and `pg_dump` it to `$UTA_ETL_WORK_DIR/<dest_uta_v>.pgd.gz`.[^script]
+7. **Grant.** `uta grant-permissions` gives `PUBLIC` SELECT on every table, view and materialized view (added 2026-12-14; see [known issues](/operations/known-issues.md#matviews-and-grants)).
+8. **Diff.** `sbin/uta-diff <source> uta` (see below).
+9. **Publish.** Drop `dest_uta_v` if present, `ALTER SCHEMA uta RENAME TO dest_uta_v`, and `pg_dump` it to `$UTA_ETL_WORK_DIR/<dest_uta_v>.pgd.gz`.[^script]
 
 # Loader behaviour worth knowing
 
