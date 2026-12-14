@@ -24,8 +24,17 @@ sbin/ncbi-parse-gene2refseq $ncbi_dir/gene/DATA/gene2refseq.gz | gzip -c > "$wor
 
 # parse transcript info from GBFF input files
 mapfile -t GBFF_FILES < <(find "$ncbi_dir/refseq" -type f -name "human.*.rna.gbff.gz")
-sbin/ncbi-parse-gbff "${GBFF_FILES[@]}" | gzip -c > "$working_dir/txinfo.gz" 2>&1 | \
+sbin/ncbi-parse-gbff "${GBFF_FILES[@]}" | gzip -c > "$working_dir/txinfo.gbff.gz" 2>&1 | \
     tee "$log_dir/ncbi-parse-gbff.log"
+
+# Some GenBank records have no exon features, which leaves their exons_se_i empty and makes
+# load-txinfo skip them. Derive their exon structure from the GRCh38 GFF placement, checked
+# against the transcript length from the RNA FASTA files.
+mapfile -t GRCH38_GFF < <(find "$ncbi_dir/genomes" -type f -name "GCF_*GRCh38*_genomic.gff.gz")
+mapfile -t RNA_FASTA_FILES < <(find "$ncbi_dir/refseq" -type f -name "human.*.rna.fna.gz")
+sbin/ncbi_fill_txinfo_exons.py --gff "${GRCH38_GFF[0]}" --fasta "${RNA_FASTA_FILES[@]}" -- \
+    "$working_dir/txinfo.gbff.gz" 2> >(tee "$log_dir/ncbi-fill-txinfo-exons.log" >&2) | \
+    gzip -c > "$working_dir/txinfo.gz"
 
 # parse alignments from GFF input files
 # Due to NCBI's handling of transcripts with "frameshifting insertions and deletions with micro-introns" we
