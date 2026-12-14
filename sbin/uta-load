@@ -66,6 +66,12 @@ uta --conf=etc/global.conf --conf=etc/uta_dev@localhost.conf load-seqinfo "$work
 uta --conf=etc/global.conf --conf=etc/uta_dev@localhost.conf align-exons 2>&1 | \
     tee "$log_dir/align-exons.log"
 
+# Refresh materialized views from the newly loaded data. Without this they keep the contents of
+# the source release (or stay unpopulated if a refresh failed while the source schema was copied),
+# and pg_dump only writes a REFRESH for matviews that are populated.
+uta --conf=etc/global.conf --conf=etc/uta_dev@localhost.conf refresh-matviews 2>&1 | \
+    tee "$log_dir/refresh-matviews.log"
+
 # Grant SELECT to PUBLIC on all tables, views and materialized views. Migrations drop and recreate
 # views (and add tables), which loses grants; without this, hgvs's anonymous user cannot read
 # tx_exon_aln_v, tx_def_summary_v or translation_exception. Grants survive the schema rename below.

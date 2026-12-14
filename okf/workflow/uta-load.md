@@ -29,9 +29,10 @@ sources:
 4. **assoc-ac.** `sbin/assoc-acs-merge assocacs.gz` → `assoc-ac.gz`.
 5. **Load**, in order: `load-geneinfo` → `load-assoc-ac` → `load-txinfo` → `load-exonset` → `load-seqinfo`.
 6. **Align.** `uta align-exons` selects rows of `tx_alt_exon_pairs_v` with no `exon_aln_id`, aligns each transcript and genome exon pair with Needleman-Wunsch-Gotoh, and inserts the CIGAR into `exon_aln`.[^loading]
-7. **Grant.** `uta grant-permissions` gives `PUBLIC` SELECT on every table, view and materialized view (added 2026-12-14; see [known issues](/operations/known-issues.md#matviews-and-grants)).
-8. **Diff.** `sbin/uta-diff <source> uta` (see below).
-9. **Publish.** Drop `dest_uta_v` if present, `ALTER SCHEMA uta RENAME TO dest_uta_v`, and `pg_dump` it to `$UTA_ETL_WORK_DIR/<dest_uta_v>.pgd.gz`.[^script]
+7. **Refresh matviews.** `uta refresh-matviews` rebuilds the four materialized views from the new data (added 2026-12-14).
+8. **Grant.** `uta grant-permissions` gives `PUBLIC` SELECT on every table, view and materialized view (added 2026-12-14; see [known issues](/operations/known-issues.md#matviews-and-grants)).
+9. **Diff.** `sbin/uta-diff <source> uta` (see below).
+10. **Publish.** Drop `dest_uta_v` if present, `ALTER SCHEMA uta RENAME TO dest_uta_v`, and `pg_dump` it to `$UTA_ETL_WORK_DIR/<dest_uta_v>.pgd.gz`.[^script]
 
 # Loader behaviour worth knowing
 

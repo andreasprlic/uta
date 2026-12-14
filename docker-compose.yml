@@ -39,6 +39,9 @@ services:
   uta:
     container_name: uta
     image: biocommons/uta:${UTA_ETL_OLD_UTA_IMAGE_TAG}
+    # Docker's default 64 MB /dev/shm is too small for parallel matview refreshes
+    # ("could not resize shared memory segment ... No space left on device").
+    shm_size: 1g
     environment:
       - POSTGRES_HOST_AUTH_METHOD=trust
     healthcheck:

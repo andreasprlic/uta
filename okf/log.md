@@ -1,6 +1,7 @@
 # Bundle Update Log
 
 ## 2026-12-14
+* **Update**: A matview refresh failed on the 64 MB `/dev/shm`. Added `shm_size` and a `refresh-matviews` step, and recorded both in [known issues](/operations/known-issues.md), the [run checklist](/workflow/run-checklist.md) and the [build record](/operations/releases.md).
 * **Update**: Kubernetes image garbage collection in Rancher Desktop deleted `uta-update` because the disk was over 85%. Documented it in the [run checklist](/workflow/run-checklist.md#macos--rancher-desktop) and the [build record](/operations/releases.md).
 * **Update**: The Dockerfile now installs PostgreSQL client 17, after `pg_dump` 14 refused to dump the 17 server. Updated [known issues](/operations/known-issues.md), the [run checklist](/workflow/run-checklist.md) and the [build record](/operations/releases.md).
 * **Update**: `dl.biocommons.org` now blocks scripted dump downloads, so the `uta` service starts empty and never becomes healthy. Added the existing-volume overlay, a [known issues](/operations/known-issues.md#dlbiocommonsorg-blocks-scripted-downloads) entry and the [build record](/operations/releases.md) entry.

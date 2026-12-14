@@ -6,6 +6,9 @@ tags: [issues, troubleshooting, qa]
 status: draft
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T03:00:00Z }
 sources:
+  - id: uta-load-refresh
+    resource: sbin/uta-load
+    title: sbin/uta-load (refresh-matviews step)
   - id: dockerfile-pg
     resource: Dockerfile
     title: Dockerfile (PostgreSQL client install)
@@ -114,4 +117,10 @@ Workaround: run `uta` on a volume that already holds the restored data directory
 The `uta-update` image installed Ubuntu 22.04's `postgresql-client-14`, while `biocommons/uta:uta_20241220` runs PostgreSQL 17. `pg_dump` refuses to dump a newer server, so `create-new-schema.sh` aborted at the start of `uta-load`. The Dockerfile now installs the client from the PostgreSQL apt repository (PGDG) with build arg `postgres_client_version` (default 17), which must be at least the server version of the base image.[^dockerfile-pg]
 
 [^dockerfile-pg]: Dockerfile, postgres_client_version
+
+# Matview refresh fails on a small /dev/shm (fixed 2026-12-14)
+
+Docker gives containers a 64 MB `/dev/shm`. PostgreSQL's parallel workers allocate dynamic shared memory there, and refreshing `tx_def_summary_mv` while the source schema was copied failed with "could not resize shared memory segment ... No space left on device". `create-new-schema.sh` doesn't stop on SQL errors, so the build went on with the matview unpopulated. `pg_dump` writes `REFRESH` only for populated matviews, so the release would ship it empty. Fixed with `shm_size: 1g` on the `uta` service, and a `refresh-matviews` step in `uta-load` that rebuilds all four matviews from the new data before `grant-permissions`.[^uta-load-refresh] Before that step existed, matviews were never refreshed after loading. A dump made while they still held the source release's contents was correct only because the restore replays `REFRESH`.
+
+[^uta-load-refresh]: sbin/uta-load, refresh-matviews step
 
