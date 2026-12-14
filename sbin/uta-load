@@ -66,6 +66,12 @@ uta --conf=etc/global.conf --conf=etc/uta_dev@localhost.conf load-seqinfo "$work
 uta --conf=etc/global.conf --conf=etc/uta_dev@localhost.conf align-exons 2>&1 | \
     tee "$log_dir/align-exons.log"
 
+# Grant SELECT to PUBLIC on all tables, views and materialized views. Migrations drop and recreate
+# views (and add tables), which loses grants; without this, hgvs's anonymous user cannot read
+# tx_exon_aln_v, tx_def_summary_v or translation_exception. Grants survive the schema rename below.
+uta --conf=etc/global.conf --conf=etc/uta_dev@localhost.conf grant-permissions 2>&1 | \
+    tee "$log_dir/grant-permissions.log"
+
 ### run diff
 sbin/uta-diff "$source_uta_v" "$loading_uta_v"
 
