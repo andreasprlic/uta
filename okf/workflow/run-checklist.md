@@ -72,6 +72,7 @@ docker compose -f docker-compose.yml -f misc/existing-db/docker-compose-existing
 | `docker build` fails in `pip install -e .` with `No module named 'pkg_resources'` | setuptools 82 removed `pkg_resources`; `setuptools_scm==1.11.1`, `uta` and `yoyo` import it | pin `setuptools<82` (commit 02f519c) |
 | Published schema not readable by `anonymous` | `uta-load` never re-granted after migrations | `grant-permissions` step (commit 91905d3) |
 | `ncbi-download` fails: `failed to connect to ftp.ncbi.nlm.nih.gov ... Connection refused` | NCBI retired rsync on 2026-06-01 | HTTPS downloader (commit c6be60b) |
+| `pg_dump: error: aborting because of server version mismatch` (14 vs 17) in `create-new-schema.sh` | Dockerfile installed `postgresql-client-14`; `biocommons/uta` is PostgreSQL 17 since uta_20241220 | client 17 from PGDG, `postgres_client_version` build arg |
 | `uta` never healthy; `uta-load` fails with `dependency failed to start: container uta is unhealthy` | `dl.biocommons.org` redirects scripted downloads to `human-verify.html`, so the image restores nothing | existing-volume overlay (see [known issues](/operations/known-issues.md#dlbiocommonsorg-blocks-scripted-downloads)) |
 | 2C can't reach SeqRepo | splign-manual service lacked `seqrepo-volume` | mount added (commit 3312e99) |
 

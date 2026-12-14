@@ -3,10 +3,19 @@ FROM ubuntu:22.04 as uta
 # set python version and define arguments
 ARG python_version="3.10"
 
-# list and install dependencies
-ARG dependencies="python${python_version} python3-dev python3-pip rsync git postgresql-client-14 tabix"
+# pg_dump refuses to dump a newer server, so the client must be at least the
+# server version of the biocommons/uta image (PostgreSQL 17 since uta_20241220).
+# Ubuntu 22.04 only ships 14, so use the PostgreSQL apt repository (PGDG).
+ARG postgres_client_version="17"
 
-RUN apt-get update && apt-get install -y $dependencies && apt-get clean
+# list and install dependencies
+ARG dependencies="python${python_version} python3-dev python3-pip rsync git postgresql-client-${postgres_client_version} tabix"
+
+RUN apt-get update && apt-get install -y ca-certificates curl \
+    && install -d /usr/share/postgresql-common/pgdg \
+    && curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc \
+    && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt jammy-pgdg main" > /etc/apt/sources.list.d/pgdg.list \
+    && apt-get update && apt-get install -y $dependencies && apt-get clean
 
 # install pysam, copy code, and run pip install
 RUN ln -s /usr/bin/python3 /usr/bin/python

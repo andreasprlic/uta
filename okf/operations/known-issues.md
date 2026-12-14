@@ -6,6 +6,9 @@ tags: [issues, troubleshooting, qa]
 status: draft
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T03:00:00Z }
 sources:
+  - id: dockerfile-pg
+    resource: Dockerfile
+    title: Dockerfile (PostgreSQL client install)
   - id: bc-302
     resource: https://dl.biocommons.org/uta/uta_20241220.pgd.gz
     title: dl.biocommons.org human-verify redirect (observed 2026-12-14)
@@ -105,4 +108,10 @@ Workaround: run `uta` on a volume that already holds the restored data directory
 
 [^bc-302]: curl -D - https://dl.biocommons.org/uta/uta_20241220.pgd.gz, 2026-12-14
 [^existing-db]: misc/existing-db/docker-compose-existing-db.yml
+
+# PostgreSQL client older than the server (fixed 2026-12-14)
+
+The `uta-update` image installed Ubuntu 22.04's `postgresql-client-14`, while `biocommons/uta:uta_20241220` runs PostgreSQL 17. `pg_dump` refuses to dump a newer server, so `create-new-schema.sh` aborted at the start of `uta-load`. The Dockerfile now installs the client from the PostgreSQL apt repository (PGDG) with build arg `postgres_client_version` (default 17), which must be at least the server version of the base image.[^dockerfile-pg]
+
+[^dockerfile-pg]: Dockerfile, postgres_client_version
 

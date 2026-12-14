@@ -55,7 +55,8 @@ Progress:
 * Observation: the step logs from `uta-extract` are all 0 bytes, which is the `2>&1` placement issue in [known issues](/operations/known-issues.md). The only record of the parse is the terminal output.
 * 2026-12-14: the first `uta-load` failed after 820 s with "container uta is unhealthy". `dl.biocommons.org` now answers scripted downloads with a 302 to `human-verify.html`. The image's `load-uta.sh` saved that 138-byte HTML as the dump, `gzip` failed with "not in gzip format", the script still printed "installed", and the health check never found `uta_20241220.meta`. Fix: copied the already-restored `uta_20241220` data directory from the hgvs `uta_vol` volume into a new volume `uta_etl_db`, and started `uta` on it with the new overlay `misc/existing-db/docker-compose-existing-db.yml`. It was healthy within seconds, with no restore under emulation.
 * 2026-12-14: base `uta_20241220` checks: 329,090 transcripts, 37 mito (`NC_012920.1_%`), `alembic_version` and `translation_exception` present, `schema_version` 1.2.
-* Next: `uta-load` with the overlay.
+* 2026-12-14: `uta-load` with the overlay reached the `uta` server, but `create-new-schema.sh` failed: `pg_dump` 14.25 (the image's Ubuntu 22.04 client) refused to dump the PostgreSQL 17.4 server ("aborting because of server version mismatch"). Fix: the Dockerfile now installs `postgresql-client-17` from the PostgreSQL apt repository (PGDG). Rebuilt the image, and `pg_dump` 17.12 then dumped the `uta_20241220` schema (12 tables).
+* Next: rerun `uta-load` with the overlay.
 
 ## Translation exceptions in uta_20261214
 
