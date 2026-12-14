@@ -1,29 +1,170 @@
-#!/usr/bin/env bash
+#!/usr/bin/env python3
 
-# This script downloads the files needed for a UTA+SeqRepo update into to the given directory.
-#
-# DESTINATION_DIR will have a directory structure matching the source.
+"""Download the NCBI files needed for a UTA+SeqRepo update over HTTPS.
 
-set -e
+Usage: sbin/ncbi-download [--dry-run] <file path config> <download_dir>
 
-FILE_PATH_CONFIG=$1
-DOWNLOAD_DIR=$2
+Each non-comment line of the config is a path on ftp.ncbi.nlm.nih.gov, for example
+refseq/H_sapiens/mRNA_Prot/human.*.rna.gbff.gz. The last path component may be a glob,
+which is matched against the HTTPS directory listing. Files are written to
+<download_dir>/<path>, so the local layout mirrors NCBI's (the same layout the former
+rsync-based version produced).
 
-if [ -z "$FILE_PATH_CONFIG" ] || [ -z "$DOWNLOAD_DIR" ]
-then
-    echo 'Usage: sbin/ncbi-download <file path config> <download_dir> '
-    exit 1
-else
-    echo "Downloading files to $DOWNLOAD_DIR"
-fi
+NCBI retired rsync for its FTP site on 2026-06-01; HTTPS remains supported. See
+https://ncbiinsights.ncbi.nlm.nih.gov/2026/03/25/retire-rsync-support-ftp-downloads/
 
-grep -v -e '^#' -e '^$' "$FILE_PATH_CONFIG" | while read -r DOWNLOAD_PATH; do
-    # each top-level directory in NCBI is an rsync module.
-    # bash parameter expansion removes all content after first slash.
-    DOWNLOAD_MODULE="${DOWNLOAD_PATH%%/*}"
-    DOWNLOAD_SRC="ftp.ncbi.nlm.nih.gov::$DOWNLOAD_PATH"
-    DOWNLOAD_DST="$DOWNLOAD_DIR/$DOWNLOAD_MODULE"
-    mkdir -p $DOWNLOAD_DST
-    echo "Downloading $DOWNLOAD_SRC to $DOWNLOAD_DST"
-    rsync --no-motd -DHPRprtv "$DOWNLOAD_SRC" "$DOWNLOAD_DST"
-done
+A file that already exists locally with the size NCBI reports is skipped, so an interrupted
+run can be restarted. Where a directory has an md5checksums.txt (genome assembly
+directories do), downloaded files are verified against it.
+
+Only the Python standard library is used, because the uta-update image has no curl or wget.
+"""
+
+import argparse
+import fnmatch
+import hashlib
+import os
+import re
+import shutil
+import sys
+import time
+import urllib.error
+import urllib.request
+
+BASE_URL = "https://ftp.ncbi.nlm.nih.gov/"
+USER_AGENT = "uta-ncbi-download/1.0"
+RETRIES = 5
+CHUNK = 1 << 20
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def _open(url, method="GET"):
+    req = urllib.request.Request(url, method=method, headers={"User-Agent": USER_AGENT})
+    return urllib.request.urlopen(req, timeout=120)
+
+
+def with_retries(fn, *args):
+    for attempt in range(1, RETRIES + 1):
+        try:
+            return fn(*args)
+        except (urllib.error.URLError, ConnectionError, TimeoutError) as e:
+            if isinstance(e, urllib.error.HTTPError) and e.code == 404:
+                raise
+            if attempt == RETRIES:
+                raise
+            wait = 2 ** attempt
+            log(f"  ! {e}; retrying in {wait}s ({attempt}/{RETRIES})")
+            time.sleep(wait)
+
+
+def read_config(path):
+    with open(path) as f:
+        for line in f:
+            line = line.strip()
+            if line and not line.startswith("#"):
+                yield line
+
+
+def list_dir(dir_path):
+    """Return file names in an NCBI HTTPS directory listing."""
+    with with_retries(_open, BASE_URL + dir_path + "/") as r:
+        html = r.read().decode("utf-8", "replace")
+    names = re.findall(r'href="([^"?/][^"/]*)"', html)
+    return sorted(set(n for n in names if not n.startswith("http")))
+
+
+def expand(path):
+    """Expand a config path whose last component may be a glob."""
+    dir_path, pattern = path.rsplit("/", 1)
+    if not any(c in pattern for c in "*?["):
+        return [path]
+    matches = [f"{dir_path}/{n}" for n in list_dir(dir_path) if fnmatch.fnmatchcase(n, pattern)]
+    if not matches:
+        raise RuntimeError(f"no files match {path}")
+    return matches
+
+
+def remote_size(path):
+    with with_retries(_open, BASE_URL + path, "HEAD") as r:
+        size = r.headers.get("Content-Length")
+    return int(size) if size is not None else None
+
+
+def md5sums(dir_path, cache):
+    """md5checksums.txt for a directory as {filename: md5}, or {} if there is none."""
+    if dir_path not in cache:
+        try:
+            with with_retries(_open, BASE_URL + dir_path + "/md5checksums.txt") as r:
+                text = r.read().decode()
+            cache[dir_path] = {os.path.basename(name.strip()): md5 for md5, name in
+                               (line.split(None, 1) for line in text.splitlines() if line.strip())}
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+            cache[dir_path] = {}
+    return cache[dir_path]
+
+
+def file_md5(fn):
+    h = hashlib.md5()
+    with open(fn, "rb") as f:
+        for block in iter(lambda: f.read(CHUNK), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def fetch(path, dest):
+    tmp = dest + ".part"
+    with with_retries(_open, BASE_URL + path) as r, open(tmp, "wb") as out:
+        shutil.copyfileobj(r, out, CHUNK)
+    os.replace(tmp, dest)
+
+
+def download(path, download_dir, md5_cache):
+    dest = os.path.join(download_dir, path)
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    size = remote_size(path)
+    if os.path.exists(dest) and size is not None and os.path.getsize(dest) == size:
+        log(f"= {path} (already downloaded, {size} bytes)")
+        return
+    log(f"> {path} ({size if size is not None else '?'} bytes)")
+    t0 = time.time()
+    with_retries(fetch, path, dest)
+    if size is not None and os.path.getsize(dest) != size:
+        raise RuntimeError(f"{path}: got {os.path.getsize(dest)} bytes, expected {size}")
+    expected = md5sums(os.path.dirname(path), md5_cache).get(os.path.basename(path))
+    if expected:
+        actual = file_md5(dest)
+        if actual != expected:
+            os.remove(dest)
+            raise RuntimeError(f"{path}: md5 {actual} does not match md5checksums.txt {expected}")
+    log(f"  done in {time.time() - t0:.0f}s{', md5 ok' if expected else ''}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("config", help="file with one NCBI path (or glob) per line")
+    ap.add_argument("download_dir")
+    ap.add_argument("--dry-run", action="store_true", help="list the files that would be downloaded")
+    args = ap.parse_args()
+
+    log(f"Downloading files to {args.download_dir} from {BASE_URL}")
+    paths = [p for line in read_config(args.config) for p in expand(line)]
+    log(f"{len(paths)} files")
+    if args.dry_run:
+        for p in paths:
+            log(f"  {p}")
+        return 0
+
+    md5_cache = {}
+    for p in paths:
+        download(p, args.download_dir, md5_cache)
+    log("All downloads complete")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

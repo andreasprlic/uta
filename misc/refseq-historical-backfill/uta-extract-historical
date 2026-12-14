@@ -14,17 +14,15 @@ then
     exit 1
 fi
 
+# NCBI retired rsync on 2026-06-01; sbin/ncbi-download fetches over HTTPS into <dir>/<path>.
 download_ncbi_file () {
     download_path=$1
     download_dir=$2
 
-    download_module="${download_path%%/*}"
-    download_source="ftp.ncbi.nlm.nih.gov::$download_path"
-    download_destination="$download_dir/$download_module"
-
-    mkdir -p $download_destination
-    echo "Downloading $download_source to $download_destination"
-    rsync --no-motd -DHPRprtv "$download_source" "$download_destination"
+    path_config=$(mktemp)
+    echo "$download_path" > "$path_config"
+    sbin/ncbi-download "$path_config" "$download_dir"
+    rm -f "$path_config"
 }
 
 relative_path="refseq/H_sapiens/historical/GRCh38/GCF_000001405.40-RS_2023_03_historical"
