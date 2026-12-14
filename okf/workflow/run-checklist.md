@@ -58,7 +58,7 @@ docker compose run uta-load
 * Read `uta-diff` in the `uta-load` output. Gains and losses should be plausible against the previous release.
 * Check the end of `align-exons.log` for "distinct sequence accessions not found".
 * Confirm grants: `\dp <new>.tx_exon_aln_v` should show `=r/uta_admin` (PUBLIC read).
-* Fill in the [release record](/operations/releases.md).
+* Fill in the [release record](/operations/releases.md), including the RefSeq release number from `https://ftp.ncbi.nlm.nih.gov/refseq/release/RELEASE_NUMBER`.
 
 # Known build problems (fixed on branch okf-knowledge-base-and-pass-chaining)
 

@@ -27,7 +27,7 @@ sources:
 | Base release | `uta_20241220` (`biocommons/uta:uta_20241220`, schema_version 1.2) |
 | Passes | 2A only (mito and splign-manual carried over from the base) |
 | SeqRepo snapshot | `2024-12-20`, the latest remote instance as of 2026-12-14. Pulled `master`: 1,144,093 sequences, 5,865,328 aliases, 35 namespaces, 13.5 GB |
-| NCBI download date | pending |
+| NCBI download date | 2026-12-14 (UTC), over HTTPS. RefSeq release 238; `mRNA_Prot` files dated 2026-12-08 |
 | Repo commit | branch `okf-knowledge-base-and-pass-chaining` at 91905d3 or later |
 | Work dirs | `ncbi-data/2026-12`, `output/2026-12/{artifacts,logs}` |
 | uta-diff | pending |
@@ -38,7 +38,8 @@ Progress:
 * 2026-12-14: step 1 `seqrepo-pull` finished without errors. Verified `master` with `show-status`, opened it writable, and fetched `NM_000059.4` and `NC_000001.11`. The volume uses 15 GB including the hard-linked snapshot.
 * 2026-12-14: `ncbi-download` could not run, because NCBI retired rsync on 2026-06-01. Rewrote it to use HTTPS. Tested with a dry run (56 files: 15 `human.N` RNA/protein sets plus 3 assemblies) and a real download of the assembly reports (md5 ok). GRCh38.p14 is still the newest GRCh38 patch.
 * 2026-12-14: `ncbi-download` started over HTTPS: 56 files at about 18 MB/s. `gene2refseq.gz` alone is 2.45 GB, since it covers all species.
-* Next: `uta-extract`, once the download prints "All downloads complete".
+* 2026-12-14: `ncbi-download` complete: 56 files, 10 GB, every file passed its size check and its md5 or gzip check. `gene2refseq.gz` took 156 s.
+* Next: `uta-extract`.
 
 # Dumps seen locally
 
